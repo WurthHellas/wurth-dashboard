@@ -1134,9 +1134,9 @@ function onTopFilterChange(level){
   applyFilters();
   if(ORD_DATA)renderOrdersSection();
 }
-function onDateInput(){document.querySelectorAll('.qp-btn').forEach(b=>b.classList.remove('active'));applyFilters();}
+function onDateInput(){document.querySelectorAll('.qp-btn[id^="qp-"]').forEach(b=>b.classList.remove('active'));applyFilters();}
 function setQuickPick(mode){
-  document.querySelectorAll('.qp-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.qp-btn[id^="qp-"]').forEach(b=>b.classList.remove('active'));
   document.getElementById('qp-'+mode).classList.add('active');
   const now=new Date(),p2=n=>n<10?'0'+n:String(n);
   const fmt=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
@@ -1231,7 +1231,7 @@ function resetAllFilters(){
   document.getElementById('tf-rsm').value='';document.getElementById('tf-asm').value='';document.getElementById('tf-rep').value='';
   document.getElementById('tf-date-from').value='';document.getElementById('tf-date-to').value='';
   refreshAsmOptions('','');
-  document.querySelectorAll('.qp-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.qp-btn[id^="qp-"]').forEach(b=>b.classList.remove('active'));
   document.getElementById('qp-all').classList.add('active');
   if(activeKpiFilter.cardId){document.getElementById(activeKpiFilter.cardId)?.classList.remove('active-filter');activeKpiFilter={cardId:null,field:null,value:null};}
   applyFilters();
