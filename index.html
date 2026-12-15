@@ -800,14 +800,24 @@ function openDrawer(){document.getElementById('sidebar').classList.add('drawer-o
 function closeDrawer(){document.getElementById('sidebar').classList.remove('drawer-open');document.getElementById('drawer-overlay').classList.remove('open');}
 
 // ── FETCH ──────────────────────────────────────────────────────────────────
+const SNAP_KEY='wurth_visits_snapshot_v1';
 async function fetchLive(){
-  setStatus('loading','<span class="spinner"></span> Loading data from Google Sheets — this takes ~10 seconds…');
+  let shownSaved=false;
+  try{
+    const snap=JSON.parse(localStorage.getItem(SNAP_KEY)||'null');
+    if(snap&&Array.isArray(snap.rows)&&snap.rows.length){
+      ALL_DATA=snap.rows;populateSidebarDropdowns();applyFilters();shownSaved=true;
+      setStatus('loading','<span class="spinner"></span> Showing saved data from '+new Date(snap.at).toLocaleString('el-GR')+' — refreshing…');
+    }
+  }catch(e){}
+  if(!shownSaved)setStatus('loading','<span class="spinner"></span> Loading data from Google Sheets…');
   try{
     const r=await fetch(SCRIPT_URL+'?action=data');
     if(!r.ok)throw new Error('HTTP '+r.status);
     const d=await r.json();
     if(d.error)throw new Error(d.error);
     ALL_DATA=d;
+    try{localStorage.setItem(SNAP_KEY,JSON.stringify({at:Date.now(),rows:d}));}catch(e){}
     setStatus('ok','✓ '+d.length+' records loaded — '+new Date().toLocaleString('el-GR'));
     populateSidebarDropdowns();
     applyFilters();
@@ -815,7 +825,7 @@ async function fetchLive(){
     fetchOrderKPIs();
     fetchOrdersData();
     fetchEBizStats();
-  }catch(e){setStatus('err','✗ '+e.message);}
+  }catch(e){setStatus('err','✗ '+e.message+(shownSaved?' — showing saved data':''));}
 }
 
 async function fetchEBizStats(){
@@ -831,6 +841,9 @@ async function fetchEBizStats(){
   }catch(e){if(statusEl)statusEl.textContent='⚠ '+e.message;}
 }
 
+// Accent-insensitive search: "θετικος" finds "θετικός"
+const fold=s=>String(s==null?'':s).toLowerCase().replace(/[άέήίόύώϊϋΐΰ]/g,c=>({'ά':'α','έ':'ε','ή':'η','ί':'ι','ό':'ο','ύ':'υ','ώ':'ω','ϊ':'ι','ϋ':'υ','ΐ':'ι','ΰ':'υ'})[c]).replace(/ς/g,'σ');
+const escH=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function normRep(name){return String(name||'').replace(/,/g,' ').replace(/\s+/g,' ').trim().toUpperCase();}
 function ebizByRepLookup(){
   const map={};
@@ -1025,7 +1038,7 @@ function setQuickPick(mode){
 // ── SIDEBAR DROPDOWNS ───────────────────────────────────────────────────────
 function populateSidebarDropdowns(){
   const vals=k=>[...new Set(ALL_DATA.map(r=>r[k]).filter(v=>v&&v!==''))].sort();
-  const fill=(id,vs)=>{const s=document.getElementById(id);while(s.options.length>1)s.remove(1);vs.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;s.appendChild(o);});};
+  const fill=(id,vs)=>{const s=document.getElementById(id),keep=s.value;while(s.options.length>1)s.remove(1);vs.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;s.appendChild(o);});if(keep&&vs.includes(keep))s.value=keep;};
   fill('filter-behaviour',vals('Digital Behaviour'));
   fill('filter-opp',vals('Opportunity Type'));
   fill('filter-barrier',vals('Barrier Type'));
@@ -1062,13 +1075,13 @@ function applyFilters(){
     tech=g('filter-tech'),beh=g('filter-behaviour'),interest=g('filter-interest'),
     opp=g('filter-opp'),barrier=g('filter-barrier'),followup=g('filter-followup'),
     maturity=g('filter-maturity'),division=g('filter-division'),
-    search=g('search-input').toLowerCase(),scMin=g('score-min'),scMax=g('score-max'),
+    search=fold(g('search-input')),scMin=g('score-min'),scMax=g('score-max'),
     outMin=g('outcome-min'),outMax=g('outcome-max');
 
   filtered=ALL_DATA.filter(r=>{
     if(rsm&&r['RSM']!==rsm)return false;
     if(asm&&r['ASM']!==asm)return false;
-    if(rep&&normRep(r['Sales Rep'])!==normRep(rep))return false;
+    if(rep&&r['Sales Rep']!==rep)return false;
     if(already&&r['Already Eshop Account']!==already)return false;
     if(opened&&r['Opened During Visit']!==opened)return false;
     if(app&&r['App Engaged']!==app)return false;
@@ -1086,7 +1099,7 @@ function applyFilters(){
     if(outMax&&+r['Visit Outcome Score']>+outMax)return false;
     if(dFrom){const d=pd(r['Date']);if(!d||d<dFrom)return false;}
     if(dTo){const d=pd(r['Date']);if(!d||d>dTo)return false;}
-    if(search&&!Object.values(r).join(' ').toLowerCase().includes(search))return false;
+    if(search&&!fold(Object.values(r).join(' ')).includes(search))return false;
     return true;
   });
   currentPage=1;
@@ -1178,7 +1191,7 @@ function renderOverviewOrderKPIs(){
     const visitedCusts=new Set(ALL_DATA.filter(r=>{
       if(dFrom){const d=pd(r['Date']);if(!d||d<dFrom)return false;}
       if(dTo){const d=pd(r['Date']);if(!d||d>dTo)return false;}
-      if(rsm&&r['RSM']!==rsm)return false;if(asm&&r['ASM']!==asm)return false;if(rep&&normRep(r['Sales Rep'])!==normRep(rep))return false;
+      if(rsm&&r['RSM']!==rsm)return false;if(asm&&r['ASM']!==asm)return false;if(rep&&r['Sales Rep']!==rep)return false;
       return true;
     }).map(r=>r['Customer Number']).filter(Boolean));
     const converted=new Set(fo.filter(o=>visitedCusts.has(o.custNum)).map(o=>o.custNum)).size;
@@ -1233,7 +1246,7 @@ function updateCharts(){
   const mM={};mV.forEach(v=>mM[v]=0);filtered.forEach(r=>{if(mM[r['Digital Maturity Stage']]!==undefined)mM[r['Digital Maturity Stage']]++;});
   const nzM=mV.map((v,i)=>({v,c:mM[v],col:mC[i]})).filter(x=>x.c>0);
   mkPie('chart-maturity',nzM.map(x=>x.v.replace('- ','')),nzM.map(x=>x.c),nzM.map(x=>x.col));
-  const bV=['Prefers Personal','No Time','Not Interested','Absent','Pricing / Stock','Contract / Agreement','Low Tech Savvy','Operational Change','Bad Credit'],bC=['#e63946','#ffd166','#ff6b6b','#4a526a','#118ab2','#9b5de5','#06d6a0','#f4a261','#e63946'];
+  const bV=['Prefers Personal','No Time','Not Interested','Absent','Pricing / Stock','Contract / Agreement','Low Tech Savvy','Company Change','Bad Credit'],bC=['#e63946','#ffd166','#ff6b6b','#4a526a','#118ab2','#9b5de5','#06d6a0','#f4a261','#e63946'];
   const bP=bV.map((b,i)=>({b,c:filtered.filter(r=>r['Barrier Type']===b).length,col:bC[i]})).filter(x=>x.c>0).sort((a,b)=>b.c-a.c);
   mkBarH('chart-barriers',bP.map(x=>x.b),bP.map(x=>x.c),bP.map(x=>x.col));
   const oV=['e-Shop Order','New Registration','App Engagement','Re-Engagement','Quote Request','e-Procurement'],oC=['#06d6a0','#118ab2','#ffd166','#9b5de5','#f4a261','#e63946'];
@@ -1262,9 +1275,9 @@ const bFU=v=>{const m={'High':'bfh','Medium':'bfm','Low':'bfl'};return`<span cla
 const bSc=s=>{const c=+s>=70?'#06d6a0':+s>=40?'#ffd166':'#e63946';return`<div class="score-bar"><div class="score-bar-bg"><div class="score-bar-fill" style="width:${s}%;background:${c}"></div></div><span style="font-size:11px;font-weight:700;color:${c}">${s}</span></div>`;};
 
 function renderTable(){
-  const ts=(document.getElementById('table-search')||{value:''}).value.toLowerCase();
+  const ts=fold((document.getElementById('table-search')||{value:''}).value);
   let rows=[...filtered];
-  if(ts)rows=rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(ts));
+  if(ts)rows=rows.filter(r=>fold(Object.values(r).join(' ')).includes(ts));
   rows.sort((a,b)=>{
     let va=a[sortCol]||'',vb=b[sortCol]||'';
   if(sortCol==='Activation Potential'||sortCol==='Visit Outcome Score'){va=+va;vb=+vb;}
@@ -1292,7 +1305,7 @@ function renderTable(){
       <td>${bSc(r['Visit Outcome Score'])}</td>
       <td style="font-size:10px;color:var(--text2)">${r['Digital Maturity Stage']||'—'}</td>
       <td>${r['Converted']==='Yes'?'<span class="badge" style="background:rgba(6,214,160,.15);color:#06d6a0;border:1px solid rgba(6,214,160,.3)">✓ 45d</span>':r['Has Orders']==='Yes'?'<span class="badge" style="background:rgba(255,209,102,.15);color:#ffd166;border:1px solid rgba(255,209,102,.3)">~ Orders</span>':''}</td>
-      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${(r['Notes']||'').replace(/"/g,'&quot;')}">${r['Notes']||'—'}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${escH(r['Notes'])}">${r['Notes']?escH(r['Notes']):'—'}</td>
     </tr>`).join('');
   renderPagination('pagination-btns',currentPage,pages,p=>{currentPage=p;renderTable();});
 }
@@ -1381,7 +1394,7 @@ function openModal(custNumEnc, dateEnc){
         ${v['Barrier Type']?`<span class="tfield" style="color:var(--accent2)">Barrier: ${v['Barrier Type']}</span>`:''}
         ${v['Opportunity Type']?`<span class="tfield" style="color:var(--green)">Opp: ${v['Opportunity Type']}</span>`:''}
       </div>
-      ${v['Notes']?`<div style="margin-top:8px;font-size:11px;color:var(--text2);line-height:1.6;border-left:2px solid var(--border);padding-left:8px">${v['Notes']}</div>`:''}
+      ${v['Notes']?`<div style="margin-top:8px;font-size:11px;color:var(--text2);line-height:1.6;border-left:2px solid var(--border);padding-left:8px">${escH(v['Notes'])}</div>`:''}
     </div>`;
   }).join('');
 
@@ -1666,9 +1679,9 @@ function showRepDetail(name){
 }
   function renderRepDetailVisits(){
   if(!activeRepDetail)return;
-  const search=(document.getElementById('rep-detail-search')||{value:''}).value.toLowerCase();
+  const search=fold((document.getElementById('rep-detail-search')||{value:''}).value);
   let v=filtered.filter(r=>r['Sales Rep']===activeRepDetail);
-  if(search)v=v.filter(r=>(r['Customer Number']+'|'+(r['Company Name']||'')+'|'+(r['Notes']||'')).toLowerCase().includes(search));
+  if(search)v=v.filter(r=>fold(r['Customer Number']+'|'+(r['Company Name']||'')+'|'+(r['Notes']||'')).includes(search));
   v.sort((a,b)=>{
     let va=a[repDetailSortCol]||'',vb=b[repDetailSortCol]||'';
     if(repDetailSortCol==='Activation Potential'||repDetailSortCol==='Visit Outcome Score'){va=+va;vb=+vb;}
@@ -1770,14 +1783,14 @@ function closeDrill(){document.getElementById('drill-panel').style.display='none
 function renderDrill(){
   if(!drillData)return;
   const showMode=document.getElementById('drill-show').value;
-  const search=document.getElementById('drill-search').value.toLowerCase();
+  const search=fold(document.getElementById('drill-search').value);
   const visitedSet=new Set(drillData.visited.map(c=>c.num));
   let rows=showMode==='unvisited'?[...drillData.unvisited]:showMode==='visited'?[...drillData.visited]:[...drillData.unvisited,...drillData.visited];
   rows.sort((a,b)=>{
     if(drillSortCol==='lastVisited'){const pa=a.lastVisited?a.lastVisited.split('/'):null,pb=b.lastVisited?b.lastVisited.split('/'):null;const va=pa?new Date(+pa[2],+pa[1]-1,+pa[0]):new Date(0),vb=pb?new Date(+pb[2],+pb[1]-1,+pb[0]):new Date(0);return va<vb?-drillSortDir:va>vb?drillSortDir:0;}
     const va=String(a[drillSortCol]||'').toLowerCase(),vb=String(b[drillSortCol]||'').toLowerCase();return va<vb?-drillSortDir:va>vb?drillSortDir:0;
   });
-  if(search)rows=rows.filter(c=>(c.num+c.name+c.division).toLowerCase().includes(search));
+  if(search)rows=rows.filter(c=>fold(c.num+c.name+c.division).includes(search));
   const total=rows.length,pages=Math.max(1,Math.ceil(total/DRILL_SIZE));
   if(drillPage>pages)drillPage=1;
   const start=(drillPage-1)*DRILL_SIZE,end=Math.min(start+DRILL_SIZE,total);
@@ -1881,11 +1894,11 @@ function renderOrdCustTable(){
   const rsm=(document.getElementById('tf-rsm')||{}).value||'';
   const asm=(document.getElementById('tf-asm')||{}).value||'';
   const rep=(document.getElementById('tf-rep')||{}).value||'';
-  const search=(document.getElementById('ord-cust-search')||{value:''}).value.toLowerCase();
+  const search=fold((document.getElementById('ord-cust-search')||{value:''}).value);
   const visitedCusts=new Set(filtered.map(r=>r['Customer Number']).filter(Boolean));
   let rows=[...ORD_DATA.topCustomers].filter(c=>{
     if(rsm&&c.rsm!==rsm)return false;if(asm&&c.asm!==asm)return false;if(rep&&c.rep!==rep)return false;
-    if(search&&!(c.custNum+c.name+c.rep+c.division).toLowerCase().includes(search))return false;
+    if(search&&!fold(c.custNum+c.name+c.rep+c.division).includes(search))return false;
     if(ordVisitFilter==='visited'&&!visitedCusts.has(c.custNum))return false;
     if(ordVisitFilter==='unvisited'&&visitedCusts.has(c.custNum))return false;
     return true;
@@ -1931,7 +1944,7 @@ function buildAlerts(){
     // Apply hierarchy filter
     if(rsm&&latest['RSM']!==rsm)return;
     if(asm&&latest['ASM']!==asm)return;
-    if(rep&&normRep(latest['Sales Rep'])!==normRep(rep))return;
+    if(rep&&latest['Sales Rep']!==rep)return;
     const latestDate=pd(latest['Date']);
     if(!latestDate)return;
     const daysAgo=daysBetween(latestDate,now);
@@ -2008,11 +2021,11 @@ function sortAlerts(col){
 }
 
 function renderAlerts(){
-  const search=(document.getElementById('al-search')||{value:''}).value.toLowerCase();
+  const search=fold((document.getElementById('al-search')||{value:''}).value);
   let rows=alertRows.filter(a=>{
     if(alertType==='followup'&&a.type!=='followup')return false;
     if(alertType==='churn'&&a.type!=='churn')return false;
-    if(search&&!(a.custNum+a.name+a.rep+a.rsm+a.asm).toLowerCase().includes(search))return false;
+    if(search&&!fold(a.custNum+a.name+a.rep+a.rsm+a.asm).includes(search))return false;
     return true;
   });
   rows.sort((a,b)=>{
