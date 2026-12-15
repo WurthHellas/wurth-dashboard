@@ -393,8 +393,9 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
   <div class="tfb-group">
     <span class="tfb-label">Scope</span>
     <div class="scope-switch">
-      <button class="qp-btn active" id="scope-all" onclick="setScope(false)">All company</button>
-      <button class="qp-btn" id="scope-attica" onclick="setScope(true)" title="Reps under the managers listed in the Scope tab of the sheet">Attica</button>
+      <button class="qp-btn active" id="scope-all" onclick="setScope('all')">All company</button>
+      <button class="qp-btn" id="scope-attica" onclick="setScope('attica')" title="Reps under the managers listed in the Scope tab of the sheet">Attica</button>
+      <button class="qp-btn" id="scope-ridealong" onclick="setScope('ridealong')" title="Only reps you've done at least one ride-along with">My ride-along reps</button>
     </div>
   </div>
   <button class="btn btn-reset-inline" onclick="resetAllFilters()" style="margin-left:auto">✕ Clear All</button>
@@ -686,7 +687,7 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
       <div>
       <div class="alert-kpi-row">
         <div class="alert-kpi" style="--card-accent:var(--accent)"><div class="alert-kpi-label">Overdue Follow-Ups</div><div class="alert-kpi-value" id="al-kpi-fu">—</div><div class="alert-kpi-sub">High F/U, no revisit &gt;30d</div></div>
-        <div class="alert-kpi" style="--card-accent:var(--accent3)"><div class="alert-kpi-label">Churned Buyers</div><div class="alert-kpi-value" id="al-kpi-churn">—</div><div class="alert-kpi-sub">No digital order &gt;90d</div></div>
+        <div class="alert-kpi" style="--card-accent:var(--accent3)"><div class="alert-kpi-label">Churned Buyers</div><div class="alert-kpi-value" id="al-kpi-churn">—</div><div class="alert-kpi-sub">Visited regular buyers, silent 60–180d</div></div>
         <div class="alert-kpi" style="--card-accent:var(--purple)"><div class="alert-kpi-label">Total Alerts</div><div class="alert-kpi-value" id="al-kpi-total">—</div><div class="alert-kpi-sub">requiring action</div></div>
       </div>
       <div class="table-section">
@@ -816,7 +817,9 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
 
 <script>
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwaY-kNAECM1LgNxtksRkYZtWap0i9Q7B4URusdngRIl1i9l6uEp7h3e6i5Y9zwpKUkQQ/exec';
-const CHURN_DAYS=90;
+// Churned buyer = visited customer, ≥CHURN_MIN_ORDERS digital orders in the 6 months
+// before their last order, and silent for CHURN_DAYS–CHURN_MAX_DAYS days.
+const CHURN_DAYS=60,CHURN_MAX_DAYS=180,CHURN_MIN_ORDERS=3,CHURN_LOOKBACK_DAYS=182;
 const OVERDUE_DAYS=30;
 
 // ── STATE ──────────────────────────────────────────────────────────────────
@@ -831,7 +834,7 @@ let ORD_KPI=null,ordVisitFilter='all';
 let _hierarchy={rsmSet:new Set(),asmByRsm:{},repByAsm:{}};
 let alertRows=[],alertType='all',alertSortCol='daysSinceVisit',alertSortDir=-1,alertPage=1;
 let EBIZ_DATA=null;
-let SCOPE={managers:[],excludeReps:[]},DISMISSED=new Set(),SCOPE_ON=false,SHOW_DISMISSED=false;
+let SCOPE={managers:[],excludeReps:[],hideNames:[]},DISMISSED=new Set(),SCOPE_MODE='all',SHOW_DISMISSED=false;
 const PAGE_SIZE=25,DRILL_SIZE=50,ORD_CUST_SIZE=25,AL_PAGE_SIZE=50;
 
 window.addEventListener('DOMContentLoaded',()=>{attachSidebarListeners();restoreUI();initSections();initColChoosers();fetchLive();});
@@ -876,20 +879,32 @@ async function fetchAlertState(){
     const r=await fetch(SCRIPT_URL+'?action=alert_state');
     if(!r.ok)throw new Error('HTTP '+r.status);
     const d=await r.json();
-    SCOPE={managers:(d.managers||[]).map(normRep),excludeReps:(d.excludeReps||[]).map(normRep)};
+    SCOPE={managers:(d.managers||[]).map(normRep),excludeReps:(d.excludeReps||[]).map(normRep),hideNames:(d.hideNames||[]).map(normRep)};
     DISMISSED=new Set(d.dismissed||[]);
-    updateScopeButtons();if(SCOPE_ON)applyFilters();else buildAlerts();
+    populateTopFilters();renderRepTable();if(COV_DATA.length)renderCovTable();if(ORD_DATA)renderOrdRepTable();
+    updateScopeButtons();if(SCOPE_MODE==='attica')applyFilters();else buildAlerts();
   }catch(e){console.log('alert_state failed',e);}
 }
+// Real people only: Greek letters, no underscores, not in the Scope tab's "Always hide" column
+function isHuman(name){
+  const n=String(name||'').trim();
+  if(!n||n.includes('_')||!/[\u0370-\u03ff]/.test(n))return false;
+  return !SCOPE.hideNames.includes(normRep(n));
+}
 function inScope(rsm,asm,rep){
-  if(!SCOPE_ON||!SCOPE.managers.length)return true;
+  if(SCOPE_MODE==='ridealong'){
+    if(!_rideRepsSrc||_rideRepsSrc!==ALL_DATA){_rideRepsSrc=ALL_DATA;_rideReps=new Set(ALL_DATA.map(r=>normRep(r['Sales Rep'])).filter(Boolean));}
+    return _rideReps.has(normRep(rep));
+  }
+  if(SCOPE_MODE!=='attica'||!SCOPE.managers.length)return true;
   if(SCOPE.excludeReps.includes(normRep(rep)))return false;
   return SCOPE.managers.includes(normRep(rsm))||SCOPE.managers.includes(normRep(asm));
 }
-function setScope(on){SCOPE_ON=!!on;updateScopeButtons();saveUI();applyFilters();}
+let _rideReps=new Set(),_rideRepsSrc=null;
+function setScope(mode){SCOPE_MODE=mode;updateScopeButtons();saveUI();applyFilters();}
 function updateScopeButtons(){
-  const a=document.getElementById('scope-all'),t=document.getElementById('scope-attica');if(!a||!t)return;
-  a.classList.toggle('active',!SCOPE_ON);t.classList.toggle('active',SCOPE_ON);
+  [['all','scope-all'],['attica','scope-attica'],['ridealong','scope-ridealong']].forEach(([m,id])=>{const b=document.getElementById(id);if(b)b.classList.toggle('active',SCOPE_MODE===m);});
+  const t=document.getElementById('scope-attica');if(!t)return;
   t.title=SCOPE.managers.length?'Managers: '+SCOPE.managers.join(', ')+(SCOPE.excludeReps.length?' · Excluded reps: '+SCOPE.excludeReps.join(', '):'')+' — edit in the Scope tab of the sheet':'Loading scope list…';
 }
 function toggleShowDismissed(){SHOW_DISMISSED=!SHOW_DISMISSED;document.getElementById('al-show-dis').classList.toggle('active',SHOW_DISMISSED);alertPage=1;renderAlerts();}
@@ -927,7 +942,18 @@ const escH=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 function normRep(name){return String(name||'').replace(/,/g,' ').replace(/\s+/g,' ').trim().toUpperCase();}
 function ebizByRepLookup(){
   const map={};
-  if(EBIZ_DATA&&EBIZ_DATA.byRep)EBIZ_DATA.byRep.forEach(r=>{map[normRep(r.rep)]=r;});
+  if(!EBIZ_DATA)return map;
+  (EBIZ_DATA.byRep||[]).forEach(r=>{map[normRep(r.rep)]=r;});
+  // Reps no longer in the latest month: use their last available month (marked with asOf)
+  const lastM={};
+  (EBIZ_DATA.history||[]).forEach(r=>{const k=normRep(r.rep);if(map[k])return;if(!lastM[k]||r.month>lastM[k])lastM[k]=r.month;});
+  (EBIZ_DATA.history||[]).forEach(r=>{
+    const k=normRep(r.rep);if(!lastM[k]||r.month!==lastM[k])return;
+    if(!map[k])map[k]={rep:r.rep,rsm:r.rsm,asm:r.asm,asOf:r.month,divisions:{},total:{regCust:0,activeLM:0,turnoverLM:0,eshopTurnover:0,eshopSharePct:0}};
+    const t=map[k].total;map[k].divisions[r.division]=true;
+    t.regCust+=r.regCust;t.activeLM+=r.activeLM;t.turnoverLM+=r.turnoverLM;t.eshopTurnover+=r.eshopTurnover;
+    t.eshopSharePct=t.turnoverLM>0?Math.round(t.eshopTurnover/t.turnoverLM*10000)/100:0;
+  });
   return map;
 }
 function ebizMonthsInRange(dFrom,dTo){
@@ -1080,7 +1106,7 @@ function populateTopFilters(){
   const rsmSel=document.getElementById('tf-rsm');
   const prev={rsm:rsmSel.value,asm:document.getElementById('tf-asm').value,rep:document.getElementById('tf-rep').value};
   while(rsmSel.options.length>1)rsmSel.remove(1);
-  [..._hierarchy.rsmSet].sort().forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;rsmSel.appendChild(o);});
+  [..._hierarchy.rsmSet].filter(isHuman).sort().forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;rsmSel.appendChild(o);});
   if(prev.rsm)rsmSel.value=prev.rsm;
   refreshAsmOptions(prev.asm,prev.rep);
   if(applyPendingSelects())applyFilters();
@@ -1090,7 +1116,7 @@ function refreshAsmOptions(prevAsm,prevRep){
   const asmSel=document.getElementById('tf-asm');
   while(asmSel.options.length>1)asmSel.remove(1);
   const asms=rsmVal&&_hierarchy.asmByRsm[rsmVal]?[..._hierarchy.asmByRsm[rsmVal]].sort():[...new Set(COV_DATA.length?COV_DATA.map(d=>d.asm).filter(Boolean):ALL_DATA.map(r=>r['ASM']).filter(Boolean))].sort();
-  asms.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;asmSel.appendChild(o);});
+  asms.filter(isHuman).forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;asmSel.appendChild(o);});
   if(prevAsm&&asms.includes(prevAsm))asmSel.value=prevAsm;
   refreshRepOptions(prevRep);
 }
@@ -1099,7 +1125,7 @@ function refreshRepOptions(prevRep){
   const repSel=document.getElementById('tf-rep');
   while(repSel.options.length>1)repSel.remove(1);
   const reps=asmVal&&_hierarchy.repByAsm[asmVal]?[..._hierarchy.repByAsm[asmVal]].sort():[...new Set(COV_DATA.length?COV_DATA.map(d=>d.rep).filter(Boolean):ALL_DATA.map(r=>r['Sales Rep']).filter(Boolean))].sort();
-  reps.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;repSel.appendChild(o);});
+  reps.filter(isHuman).forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;repSel.appendChild(o);});
   if(prevRep&&reps.includes(prevRep))repSel.value=prevRep;
 }
 function onTopFilterChange(level){
@@ -1638,7 +1664,7 @@ function sortRep(col){setTimeout(saveUI,0);
 }
 function renderRepTable(){
   if(activeRepDetail){const stillExists=filtered.some(r=>r['Sales Rep']===activeRepDetail);if(!stillExists)closeRepDetail();}
-  const reps=[...new Set(filtered.map(r=>r['Sales Rep']).filter(Boolean))];
+  const reps=[...new Set(filtered.map(r=>r['Sales Rep']).filter(Boolean))].filter(isHuman);
   const ebizMap=ebizByRepLookup();
   const data=reps.map(rep=>{
     const v=filtered.filter(r=>r['Sales Rep']===rep),n=v.length;
@@ -1657,7 +1683,7 @@ function renderRepTable(){
     return{name:rep,visits:n,opened,app,highInt:hI,highFU:hFU,eproc:ep,avg,avgOutcome,ordered,sr,
       division:eb?Object.keys(eb.divisions).join(', '):'—',
       regCust:eb?eb.total.regCust:null,activeLM:eb?eb.total.activeLM:null,
-      turnoverLM:eb?eb.total.turnoverLM:null,eshopShare:eb?eb.total.eshopSharePct:null};
+      turnoverLM:eb?eb.total.turnoverLM:null,eshopShare:eb?eb.total.eshopSharePct:null,asOf:eb&&eb.asOf?eb.asOf:null};
   });
   data.sort((a,b)=>{
     let va=a[repSortCol],vb=b[repSortCol];
@@ -1668,7 +1694,7 @@ function renderRepTable(){
   });
   document.getElementById('rep-tbody').innerHTML=data.map(d=>`
     <tr style="cursor:pointer" data-rep="${d.name.replace(/"/g,'&quot;')}" onclick="showRepDetail('${d.name.replace(/'/g,"\\'")}')">
-      <td style="font-weight:600">${d.name} <span style="font-size:10px;color:var(--text3);margin-left:4px">▸</span></td>
+      <td style="font-weight:600">${d.name} <span style="font-size:10px;color:var(--text3);margin-left:4px">▸</span>${d.asOf?`<div style="font-size:10px;font-weight:400;color:var(--accent3)" title="Not in the latest eBiz month — eBusiness figures are from their last available month">no longer active · data ${d.asOf}</div>`:''}</td>
       <td style="color:var(--text2);font-size:11px">${d.division}</td>
       <td style="text-align:center;font-weight:700">${d.visits}</td>
       <td style="text-align:center"><span style="color:var(--green);font-weight:600">${d.opened}</span><span style="color:var(--text3);font-size:10px"> (${d.visits?Math.round(d.opened/d.visits*100):0}%)</span></td>
@@ -1838,6 +1864,7 @@ function renderCovTable(){
   document.getElementById('cov-kpi-unvisited').textContent=(totalCusts-totalVisited).toLocaleString();
   document.getElementById('cov-kpi-pct').textContent=(totalCusts?Math.round(totalVisited/totalCusts*100):0)+'%';
   document.getElementById('cov-kpi-ordered').textContent=totalOrdered.toLocaleString();
+  rows=rows.filter(d=>isHuman(d.rep));
   if(!rows.length){document.getElementById('cov-tbody').innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text3)">No data for current filters.</td></tr>';return;}
   document.getElementById('cov-tbody').innerHTML=rows.map(d=>{
     const c=d.pct>=75?'var(--green)':d.pct>=40?'var(--accent3)':'var(--accent)';
@@ -1961,7 +1988,7 @@ function renderOrdRepTable(){
   const search=(document.getElementById('ord-search')||{value:''}).value.toLowerCase();
   const visitedReps=new Set(filtered.map(r=>r['Sales Rep']).filter(Boolean));
   let rows=[...ORD_DATA.repList].filter(r=>{
-    if(rsm&&r.rsm!==rsm)return false;if(asm&&r.asm!==asm)return false;if(rep&&r.rep!==rep)return false;if(!inScope(r.rsm,r.asm,r.rep))return false;
+    if(rsm&&r.rsm!==rsm)return false;if(asm&&r.asm!==asm)return false;if(rep&&r.rep!==rep)return false;if(!inScope(r.rsm,r.asm,r.rep))return false;if(!isHuman(r.rep))return false;
     if(search&&!(r.rep+r.rsm+r.asm).toLowerCase().includes(search))return false;
     if(ordVisitFilter==='visited'&&!visitedReps.has(r.rep))return false;
     if(ordVisitFilter==='unvisited'&&visitedReps.has(r.rep))return false;
@@ -2054,9 +2081,10 @@ function buildAlerts(){
   // 2. Churned digital buyers: from ORD_DATA
   const churnAlerts=[];
   if(ORD_DATA&&ORD_DATA.allOrders){
-    const custLastOrder={};
+    const custLastOrder={},custOrderDates={};
     ORD_DATA.allOrders.forEach(o=>{
       const d=pd(o.date);if(!d)return;
+      (custOrderDates[o.custNum]=custOrderDates[o.custNum]||[]).push(d);
       if(!custLastOrder[o.custNum]||d>custLastOrder[o.custNum].date){
         custLastOrder[o.custNum]={date:d,dateStr:o.date,rsm:o.rsm,asm:o.asm,salesRep:o.salesRep,custNum:o.custNum,name:o.name};
       }
@@ -2066,8 +2094,11 @@ function buildAlerts(){
       if(asm&&o.asm!==asm)return;
       if(rep&&o.salesRep!==rep)return;
       if(!inScope(o.rsm,o.asm,o.salesRep))return;
+      if(!custVisitMap[o.custNum])return;                       // only customers visited on a ride-along
       const daysAgo=daysBetween(o.date,now);
-      if(daysAgo<CHURN_DAYS)return;
+      if(daysAgo<CHURN_DAYS||daysAgo>CHURN_MAX_DAYS)return;    // recently silent, not long lost
+      const recent=custOrderDates[o.custNum].filter(d=>daysBetween(d,o.date)<=CHURN_LOOKBACK_DAYS).length;
+      if(recent<CHURN_MIN_ORDERS)return;                        // was a real, regular buyer
       // Find their last visit info if any
       const visits=custVisitMap[o.custNum]||[];
       const latestVisit=visits.sort((a,b)=>{const pa=pd(a['Date']),pb=pd(b['Date']);return pa&&pb?pb-pa:0;})[0];
@@ -2206,7 +2237,7 @@ function saveUI(){
     UI.filters={};FILTER_IDS.forEach(id=>{const el=document.getElementById(id);if(el&&el.value)UI.filters[id]=el.value;});
     Object.keys(PENDING_SELECTS).forEach(id=>{UI.filters[id]=PENDING_SELECTS[id];});
     UI.sorts={sortCol,sortDir,repSortCol,repSortDir,covSortCol,covSortDir,ordSortCol,ordSortDir,ordCustSortCol,ordCustSortDir,alertSortCol,alertSortDir,drillSortCol,drillSortDir};
-    UI.scope=SCOPE_ON;
+    UI.scope=SCOPE_MODE;
     const qa=document.querySelector('.qp-btn.active[id^="qp-"]');UI.qp=qa?qa.id.slice(3):'';
     const mf=document.getElementById('more-filters');UI.moreOpen=!!(mf&&mf.open);
     localStorage.setItem(UI_KEY,JSON.stringify(UI));
@@ -2221,7 +2252,7 @@ function restoreUI(){
   if(st.ordCustSortCol){ordCustSortCol=st.ordCustSortCol;ordCustSortDir=st.ordCustSortDir;}
   if(st.alertSortCol){alertSortCol=st.alertSortCol;alertSortDir=st.alertSortDir;}
   if(st.drillSortCol){drillSortCol=st.drillSortCol;drillSortDir=st.drillSortDir;}
-  SCOPE_ON=!!UI.scope;updateScopeButtons();
+  SCOPE_MODE=UI.scope===true?'attica':(['all','attica','ridealong'].includes(UI.scope)?UI.scope:'all');updateScopeButtons();
   Object.entries(UI.filters||{}).forEach(([id,v])=>{
     const el=document.getElementById(id);if(!el)return;
     if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))PENDING_SELECTS[id]=v;else el.value=v;
