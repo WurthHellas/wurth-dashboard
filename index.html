@@ -93,6 +93,21 @@ input[type=text]::placeholder,input[type=number]::placeholder{color:var(--text3)
 table{width:100%;border-collapse:collapse;}
 thead th{background:var(--surface2);padding:8px 10px;text-align:left;font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid var(--border);transition:color .2s;}
 thead th:hover{color:var(--accent);}
+/* v10: collapsible sections, column chooser, scope switch */
+.sec-toggle{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;}
+.sec-toggle::before{content:'▾';font-size:11px;color:var(--text3);transition:transform .15s;display:inline-block;}
+.sec-toggle.collapsed::before{transform:rotate(-90deg);}
+.sec-toggle:hover{color:var(--text2);}
+.sec-hidden{display:none!important;}
+.col-chooser{position:relative;display:inline-block;}
+.col-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:60;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-width:190px;max-height:340px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;}
+.col-menu.open{display:block;}
+.col-menu label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text);padding:3px 0;cursor:pointer;white-space:nowrap;}
+.col-menu .col-menu-actions{display:flex;gap:6px;margin-bottom:6px;}
+.scope-switch{display:flex;gap:3px;}
+details.more-filters>summary{cursor:pointer;font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3);padding:10px 0;list-style:none;}
+details.more-filters>summary::before{content:'▸ ';}
+details.more-filters[open]>summary::before{content:'▾ ';}
 thead th.sort-asc::after{content:' ↑';color:var(--accent);}
 thead th.sort-desc::after{content:' ↓';color:var(--accent);}
 tbody tr{border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;}
@@ -374,6 +389,14 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
     <input class="tfb-input" type="text" id="tf-date-from" placeholder="From dd/mm/yyyy" oninput="onDateInput()">
     <input class="tfb-input" type="text" id="tf-date-to" placeholder="To dd/mm/yyyy" oninput="onDateInput()">
   </div>
+  <div class="tfb-divider"></div>
+  <div class="tfb-group">
+    <span class="tfb-label">Scope</span>
+    <div class="scope-switch">
+      <button class="qp-btn active" id="scope-all" onclick="setScope(false)">All company</button>
+      <button class="qp-btn" id="scope-attica" onclick="setScope(true)" title="Reps under the managers listed in the Scope tab of the sheet">Attica</button>
+    </div>
+  </div>
   <button class="btn btn-reset-inline" onclick="resetAllFilters()" style="margin-left:auto">✕ Clear All</button>
 </div>
 
@@ -387,23 +410,22 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
       <div class="filter-group"><input type="text" id="search-input" placeholder="Customer #, rep, notes…"></div>
     </div>
     <div class="filter-section">
-      <div class="filter-section-title">🏷 Account Status</div>
+      <div class="filter-section-title">🎯 Key Filters</div>
+      <div class="filter-group"><label class="filter-label">Interest Level</label><select id="filter-interest"><option value="">All</option><option>High</option><option>Medium</option><option>Pending</option><option>Not Interested</option><option>N/A</option></select></div>
+      <div class="filter-group"><label class="filter-label">Digital Behaviour</label><select id="filter-behaviour"><option value="">All</option></select></div>
+      <div class="filter-group"><label class="filter-label">Barrier Type</label><select id="filter-barrier"><option value="">All</option></select></div>
+      <div class="filter-group"><label class="filter-label">Follow-Up Priority</label><select id="filter-followup"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div class="filter-group"><label class="filter-label">Division</label><select id="filter-division"><option value="">All</option></select></div>
+    </div>
+    <details class="more-filters" id="more-filters">
+      <summary>More filters</summary>
+    <div class="filter-section">
+      <div class="filter-section-title">🏷 Account & Profile</div>
       <div class="filter-group"><label class="filter-label">Had Account</label><select id="filter-already"><option value="">All</option><option>Yes</option><option>No</option></select></div>
       <div class="filter-group"><label class="filter-label">Opened During Visit</label><select id="filter-opened"><option value="">All</option><option>Yes</option><option>No</option></select></div>
       <div class="filter-group"><label class="filter-label">App Engaged</label><select id="filter-app"><option value="">All</option><option>Yes</option><option>No</option></select></div>
-    </div>
-    <div class="filter-section">
-      <div class="filter-section-title">📊 Digital Profile</div>
       <div class="filter-group"><label class="filter-label">Tech Savvy Level</label><select id="filter-tech"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></div>
-      <div class="filter-group"><label class="filter-label">Digital Behaviour</label><select id="filter-behaviour"><option value="">All</option></select></div>
-      <div class="filter-group"><label class="filter-label">Interest Level</label><select id="filter-interest"><option value="">All</option><option>High</option><option>Medium</option><option>Pending</option><option>Not Interested</option><option>N/A</option></select></div>
-      <div class="filter-group"><label class="filter-label">Division</label><select id="filter-division"><option value="">All</option></select></div>
-    </div>
-    <div class="filter-section">
-      <div class="filter-section-title">🎯 Classification</div>
       <div class="filter-group"><label class="filter-label">Opportunity Type</label><select id="filter-opp"><option value="">All</option></select></div>
-      <div class="filter-group"><label class="filter-label">Barrier Type</label><select id="filter-barrier"><option value="">All</option></select></div>
-      <div class="filter-group"><label class="filter-label">Follow-Up Priority</label><select id="filter-followup"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></div>
       <div class="filter-group"><label class="filter-label">Maturity Stage</label><select id="filter-maturity"><option value="">All</option></select></div>
     </div>
     <div class="filter-section">
@@ -414,6 +436,7 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
       <div class="filter-section-title">🎯 Visit Outcome Score <span class="tip" data-tip="Filter by how productive individual visits were (0–100). Absent and N/A visits always score 0."><span class="tip-icon">i</span></span></div>
       <div class="filter-group"><div class="range-row"><input type="number" id="outcome-min" placeholder="Min" min="0" max="100"><input type="number" id="outcome-max" placeholder="Max" min="0" max="100"></div></div>
     </div>
+    </details>
     <button class="reset-btn" onclick="resetSidebarFilters()">✕ Reset Classification Filters</button>
   </aside>
 
@@ -421,21 +444,37 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
     <button class="filter-toggle" onclick="openDrawer()">⚙ Filters <span class="filter-count" id="filter-count">0</span></button>
 
     <div class="tabs">
-      <div class="tab active" onclick="switchTab('snapshot')">Snapshot</div>
+      <div class="tab active" onclick="switchTab('snapshot')">Overview</div>
       <div class="tab" onclick="switchTab('people')">People</div>
       <div class="tab" onclick="switchTab('activity')">Activity</div>
-      <div class="tab" onclick="switchTab('alerts')">Alerts <span class="tab-badge" id="alert-badge">0</span></div>
+      <div class="tab" onclick="switchTab('alerts')">To Do <span class="tab-badge" id="alert-badge">0</span></div>
     </div>
 
     <!-- ── SNAPSHOT ──────────────────────────────────────────────────────── -->
     <div id="tab-snapshot" class="tab-content active">
-      <div class="section-divider">📊 Visit Metrics</div>
+      <div class="section-divider sec-toggle" data-sec="ov-ebiz" data-default="open">🌐 eBusiness <span id="ebiz-kpi-status" style="font-weight:400;font-size:10px;color:var(--text3);margin-left:6px"></span></div>
+      <div>
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--card-accent:var(--blue)"><div class="kpi-label">Registered Customers <span class="tip" data-tip="Reflects the latest month in your selected period, not summed across months — the registered base is cumulative, so summing would double-count returning customers."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="ebiz-kpi-regcust">—</div><div class="kpi-sub" id="ebiz-kpi-month">—</div></div>
+        <div class="kpi-card" style="--card-accent:var(--green)"><div class="kpi-label">Active Customers <span class="tip" data-tip="Reflects the latest month in your selected period, not summed across months — active-customer counts aren't additive since the same customers are active in more than one month."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="ebiz-kpi-active">—</div><div class="kpi-sub" id="ebiz-kpi-active-sub">of registered base</div></div>
+        <div class="kpi-card" style="--card-accent:var(--accent3)"><div class="kpi-label">Orders — Total / e-Shop</div><div class="kpi-value" id="ebiz-kpi-orders">—</div><div class="kpi-sub" id="ebiz-kpi-orders-sub">last month</div></div>
+        <div class="kpi-card" style="--card-accent:var(--purple)"><div class="kpi-label">Turnover</div><div class="kpi-value" id="ebiz-kpi-turnover">—</div><div class="kpi-sub" id="ebiz-kpi-turnover-sub">€ last month</div></div>
+        <div class="kpi-card" style="--card-accent:var(--green)"><div class="kpi-label">e-Shop Share <span class="tip" data-tip="e-Shop turnover as a % of total turnover last month, recomputed server-side. Company target is 14.5%."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="ebiz-kpi-share">—</div><div class="kpi-sub" id="ebiz-kpi-share-badge">—</div></div>
+      </div>
+      <div class="chart-card" style="margin-top:14px"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>e-Shop Share by Month <span style="font-weight:400;color:var(--text3);margin-left:6px">dashed = 14.5% target</span></div><div style="height:190px"><canvas id="chart-eshop-trend"></canvas></div></div>
+      </div>
+      <div class="section-divider sec-toggle" data-sec="ov-visits" data-default="open">📊 Visit Metrics</div>
       <div class="kpi-grid">
         <div class="kpi-card" style="--card-accent:var(--accent)"><div class="kpi-label">Total Visits</div><div class="kpi-value" id="kpi-total">—</div><div class="kpi-sub">filtered records</div></div>
         <div class="kpi-card" style="--card-accent:#a78bfa"><div class="kpi-label">Sales Reps</div><div class="kpi-value" id="kpi-reps">—</div><div class="kpi-sub">with ride-alongs</div></div>
         <div class="kpi-card" style="--card-accent:#38bdf8"><div class="kpi-label">Customers Visited</div><div class="kpi-value" id="kpi-customers">—</div><div class="kpi-sub">unique accounts</div></div>
       </div>
-      <div class="section-divider">🛒 Order Metrics <span id="ord-kpi-status" style="font-weight:400;font-size:10px;color:var(--text3);margin-left:6px"></span></div>
+      <div class="section-divider sec-toggle" data-sec="ov-charts" data-default="open">📊 Interest & Barriers</div>
+      <div class="charts-grid" style="grid-template-columns:1fr 1fr">
+        <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--blue)"></span>Interest Level</div><div style="height:200px"><canvas id="chart-interest"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--accent3)"></span>Top Barriers</div><div style="height:200px"><canvas id="chart-barriers"></canvas></div></div>
+      </div>
+      <div class="section-divider sec-toggle" data-sec="ov-orders" data-default="closed">🛒 Order Metrics <span id="ord-kpi-status" style="font-weight:400;font-size:10px;color:var(--text3);margin-left:6px"></span></div>
       <div class="kpi-grid">
         <div class="kpi-card" style="--card-accent:var(--green)"><div class="kpi-label">Digital Orders</div><div class="kpi-value" id="ord-kpi-total">—</div><div class="kpi-sub">from visited customers</div></div>
         <div class="kpi-card" style="--card-accent:var(--accent3)"><div class="kpi-label">Avg Order Value</div><div class="kpi-value" id="ord-kpi-avg">—</div><div class="kpi-sub">€ per order</div></div>
@@ -445,37 +484,21 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
         <div class="kpi-card" style="--card-accent:var(--accent2)"><div class="kpi-label">App Orders</div><div class="kpi-value" id="ord-kpi-app">—</div><div class="kpi-sub">channels 303 & 304</div></div>
         <div class="kpi-card" style="--card-accent:var(--green)"><div class="kpi-label">% Autonomous</div><div class="kpi-value" id="ord-kpi-auto-pct">—</div><div class="kpi-sub">customer self-served</div></div>
       </div>
-      <div class="section-divider">🌐 eBusiness <span id="ebiz-kpi-status" style="font-weight:400;font-size:10px;color:var(--text3);margin-left:6px"></span></div>
-      <div class="kpi-grid">
-        <div class="kpi-card" style="--card-accent:var(--blue)"><div class="kpi-label">Registered Customers <span class="tip" data-tip="Reflects the latest month in your selected period, not summed across months — the registered base is cumulative, so summing would double-count returning customers."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="ebiz-kpi-regcust">—</div><div class="kpi-sub" id="ebiz-kpi-month">—</div></div>
-        <div class="kpi-card" style="--card-accent:var(--green)"><div class="kpi-label">Active Customers <span class="tip" data-tip="Reflects the latest month in your selected period, not summed across months — active-customer counts aren't additive since the same customers are active in more than one month."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="ebiz-kpi-active">—</div><div class="kpi-sub" id="ebiz-kpi-active-sub">of registered base</div></div>
-        <div class="kpi-card" style="--card-accent:var(--accent3)"><div class="kpi-label">Orders — Total / e-Shop</div><div class="kpi-value" id="ebiz-kpi-orders">—</div><div class="kpi-sub" id="ebiz-kpi-orders-sub">last month</div></div>
-        <div class="kpi-card" style="--card-accent:var(--purple)"><div class="kpi-label">Turnover</div><div class="kpi-value" id="ebiz-kpi-turnover">—</div><div class="kpi-sub" id="ebiz-kpi-turnover-sub">€ last month</div></div>
-        <div class="kpi-card" style="--card-accent:var(--green)"><div class="kpi-label">e-Shop Share <span class="tip" data-tip="e-Shop turnover as a % of total turnover last month, recomputed server-side. Company target is 14.5%."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="ebiz-kpi-share">—</div><div class="kpi-sub" id="ebiz-kpi-share-badge">—</div></div>
-      </div>
-      <div class="charts-grid" style="grid-template-columns:1.2fr 0.8fr">
-        <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--blue)"></span>Interest Level</div><div style="height:200px"><canvas id="chart-interest"></canvas></div></div>
-        <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Digital Maturity</div><div style="height:200px"><canvas id="chart-maturity"></canvas></div></div>
-      </div>
-      <div class="charts-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
-        <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--accent3)"></span>Top Barriers</div><div style="height:200px"><canvas id="chart-barriers"></canvas></div></div>
-        <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--accent)"></span>Digital Behaviour</div><div style="height:200px"><canvas id="chart-behaviour"></canvas></div></div>
-      </div>
     </div>
 
     <!-- ── PEOPLE (unified rep performance + eBiz) ─────────────────────── -->
     <div id="tab-people" class="tab-content">
-      <div class="section-divider">🎯 Interest & Follow-Up</div>
+      <div class="section-divider sec-toggle" data-sec="pp-kpis" data-default="open">🎯 Interest & Follow-Up</div>
       <div class="kpi-grid">
-        <div class="kpi-card" style="--card-accent:var(--accent)"><div class="kpi-label">Avg Activation <span class="tip" data-tip="How digitally ready and worth investing in each customer is, based on behaviour, interest, tech level and barriers. Boosted +20 if they placed a digital order within 45 days of a visit."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="kpi-avg-score">—</div><div class="kpi-sub">activation potential</div></div>
-        <div class="kpi-card" style="--card-accent:var(--purple)"><div class="kpi-label">Avg Visit Outcome <span class="tip" data-tip="How productive each individual visit was digitally. Rewards account openings, orders placed, ERP/OCI conversations and follow-ups booked. N/A and absent visits score 0 and are excluded from averages."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="kpi-avg-outcome">—</div><div class="kpi-sub">visit outcome score</div></div>
+        <div class="kpi-card" style="--card-accent:var(--accent);display:none"><div class="kpi-label">Avg Activation <span class="tip" data-tip="How digitally ready and worth investing in each customer is, based on behaviour, interest, tech level and barriers. Boosted +20 if they placed a digital order within 45 days of a visit."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="kpi-avg-score">—</div><div class="kpi-sub">activation potential</div></div>
+        <div class="kpi-card" style="--card-accent:var(--purple);display:none"><div class="kpi-label">Avg Visit Outcome <span class="tip" data-tip="How productive each individual visit was digitally. Rewards account openings, orders placed, ERP/OCI conversations and follow-ups booked. N/A and absent visits score 0 and are excluded from averages."><span class="tip-icon">i</span></span></div><div class="kpi-value" id="kpi-avg-outcome">—</div><div class="kpi-sub">visit outcome score</div></div>
         <div class="kpi-card clickable" id="kpicard-highint" style="--card-accent:var(--green)" onclick="kpiFilter('kpicard-highint','Interest Level','High')"><div class="kpi-label">High Interest</div><div class="kpi-value" id="kpi-high-int">—</div><div class="kpi-sub" id="kpi-high-int-pct">—</div><div class="kpi-click-hint">▶ click to filter</div></div>
         <div class="kpi-card clickable" id="kpicard-highfu" style="--card-accent:var(--accent3)" onclick="kpiFilter('kpicard-highfu','Follow Up Priority','High')"><div class="kpi-label">High Follow-Up</div><div class="kpi-value" id="kpi-highfu">—</div><div class="kpi-sub">priority leads</div><div class="kpi-click-hint">▶ click to filter</div></div>
       </div>
       <div class="table-section">
         <div class="table-header">
           <h3>Rep Performance <span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:6px">Ride-along + eBusiness · Click a rep to expand details</span></h3>
-          <button class="btn btn-reset-inline" onclick="resetAllFilters()">✕ Reset All</button>
+          <div class="table-controls"><button class="btn btn-reset-inline" onclick="resetAllFilters()">✕ Reset All</button></div>
         </div>
         <div class="table-wrap">
           <table class="rep-table"><thead><tr>
@@ -533,23 +556,30 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
     <div id="tab-activity" class="tab-content">
       <div class="sub-toggle">
         <button class="sub-btn active" id="act-btn-visits" onclick="switchActivity('visits')">Visits</button>
-        <button class="sub-btn" id="act-btn-coverage" onclick="switchActivity('coverage')">Coverage</button>
         <button class="sub-btn" id="act-btn-orders" onclick="switchActivity('orders')">Orders</button>
       </div>
 
       <!-- Visits -->
       <div id="act-visits">
+        <div class="section-divider sec-toggle" data-sec="vi-kpis" data-default="open">🎯 Visit Outcomes</div>
         <div class="kpi-grid">
           <div class="kpi-card clickable" id="kpicard-opened" style="--card-accent:var(--green)" onclick="kpiFilter('kpicard-opened','Opened During Visit','Yes')"><div class="kpi-label">Accounts Opened</div><div class="kpi-value" id="kpi-opened">—</div><div class="kpi-sub" id="kpi-opened-pct">—</div><div class="kpi-click-hint">▶ click to filter</div></div>
           <div class="kpi-card clickable" id="kpicard-had" style="--card-accent:#06d6a0" onclick="kpiFilter('kpicard-had','Already Eshop Account','Yes')"><div class="kpi-label">Had Account</div><div class="kpi-value" id="kpi-had">—</div><div class="kpi-sub" id="kpi-had-pct">—</div><div class="kpi-click-hint">▶ click to filter</div></div>
-          <div class="kpi-card clickable" id="kpicard-app" style="--card-accent:var(--blue)" onclick="kpiFilter('kpicard-app','App Engaged','Yes')"><div class="kpi-label">App Engaged</div><div class="kpi-value" id="kpi-app">—</div><div class="kpi-sub" id="kpi-app-pct">—</div><div class="kpi-click-hint">▶ click to filter</div></div>
+          <div class="kpi-card clickable" id="kpicard-app" style="--card-accent:var(--blue);display:none" onclick="kpiFilter('kpicard-app','App Engaged','Yes')"><div class="kpi-label">App Engaged</div><div class="kpi-value" id="kpi-app">—</div><div class="kpi-sub" id="kpi-app-pct">—</div><div class="kpi-click-hint">▶ click to filter</div></div>
           <div class="kpi-card clickable" id="kpicard-eproc" style="--card-accent:var(--purple)" onclick="kpiFilter('kpicard-eproc','Opportunity Type','e-Procurement')"><div class="kpi-label">e-Proc Leads</div><div class="kpi-value" id="kpi-eproc">—</div><div class="kpi-sub">integration opps</div><div class="kpi-click-hint">▶ click to filter</div></div>
         </div>
+        <div class="section-divider sec-toggle" data-sec="vi-charts" data-default="closed">📊 Charts</div>
+        <div>
         <div class="charts-grid" style="grid-template-columns:1fr 1fr">
           <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--purple)"></span>Opportunity Types</div><div style="height:185px"><canvas id="chart-opps"></canvas></div></div>
           <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Follow-Up Priority</div><div style="height:185px"><canvas id="chart-followup"></canvas></div></div>
         </div>
+        <div class="charts-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
+          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Digital Maturity</div><div style="height:200px"><canvas id="chart-maturity"></canvas></div></div>
+          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--accent)"></span>Digital Behaviour</div><div style="height:200px"><canvas id="chart-behaviour"></canvas></div></div>
+        </div>
         <div class="chart-card" style="margin-top:14px;margin-bottom:14px"><div class="chart-title"><span class="dot"></span>Visits Over Time</div><div style="height:165px"><canvas id="chart-timeline"></canvas></div></div>
+        </div>
         <div class="table-section">
           <div class="table-header">
             <h3>Visit Records <span id="table-count-label" style="color:var(--text2);font-size:12px;font-weight:400"></span></h3>
@@ -559,7 +589,7 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr>
+            <table id="visit-table"><thead><tr>
               <th onclick="sortBy('Date')">Date</th><th onclick="sortBy('Sales Rep')">Sales Rep</th>
               <th onclick="sortBy('Customer Number')">Customer #</th><th onclick="sortBy('Company Name')">Company</th>
               <th onclick="sortBy('RSM')">RSM</th><th onclick="sortBy('ASM')">ASM</th><th onclick="sortBy('Division')">Division</th>
@@ -580,8 +610,124 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
         </div>
       </div>
 
+
+      <!-- Orders -->
+      <div id="act-orders" style="display:none">
+        <div class="ord-kpi-row">
+          <div class="ord-kpi" style="--card-accent:var(--green)"><div class="ord-kpi-label">Total Digital Orders</div><div class="ord-kpi-value" id="ord-total">—</div><div class="ord-kpi-sub">all channels</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--accent3)"><div class="ord-kpi-label">Total Value</div><div class="ord-kpi-value" id="ord-value">—</div><div class="ord-kpi-sub">€ net</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--blue)"><div class="ord-kpi-label">Avg Order Value</div><div class="ord-kpi-value" id="ord-avg">—</div><div class="ord-kpi-sub">€ per order</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--green)"><div class="ord-kpi-label">Autonomous</div><div class="ord-kpi-value" id="ord-ch-auto">—</div><div class="ord-kpi-sub" id="ord-ch-auto-pct">customer self-served</div></div>
+        </div>
+        <div class="section-divider sec-toggle" data-sec="or-channels" data-default="closed">🔀 Channel Detail</div>
+        <div class="ord-kpi-row">
+          <div class="ord-kpi" style="--card-accent:var(--green)"><div class="ord-kpi-label">e-Shop (015)</div><div class="ord-kpi-value" id="ord-ch-eshop">—</div><div class="ord-kpi-sub">orders</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--purple)"><div class="ord-kpi-label">OCI (315)</div><div class="ord-kpi-value" id="ord-ch-oci">—</div><div class="ord-kpi-sub">orders</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--accent3)"><div class="ord-kpi-label">Semi-auto (330)</div><div class="ord-kpi-value" id="ord-ch-semiauto">—</div><div class="ord-kpi-sub">orders</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--accent2)"><div class="ord-kpi-label">App (303/304)</div><div class="ord-kpi-value" id="ord-ch-app">—</div><div class="ord-kpi-sub">orders</div></div>
+          <div class="ord-kpi" style="--card-accent:var(--accent)"><div class="ord-kpi-label">Assisted</div><div class="ord-kpi-value" id="ord-ch-asst">—</div><div class="ord-kpi-sub">backoffice input</div></div>
+        </div>
+        <div class="section-divider sec-toggle" data-sec="or-charts" data-default="open">📊 Charts</div>
+        <div class="charts-grid" style="grid-template-columns:1.5fr 0.4fr 0.4fr;margin-bottom:16px">
+          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Orders Over Time</div><div style="height:185px"><canvas id="ord-chart-timeline"></canvas></div></div>
+          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--purple)"></span>Channel Mix</div><div style="height:185px"><canvas id="ord-chart-channels"></canvas></div></div>
+          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Order Source</div><div style="height:185px"><canvas id="ord-chart-source"></canvas></div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <span style="font-size:11px;font-weight:600;color:var(--text2)">Show customers:</span>
+          <div class="visit-status-toggle">
+            <button class="vs-btn active" id="ord-vs-all" onclick="setOrdVisitFilter('all')">All</button>
+            <button class="vs-btn" id="ord-vs-visited" onclick="setOrdVisitFilter('visited')">Visited</button>
+            <button class="vs-btn" id="ord-vs-unvisited" onclick="setOrdVisitFilter('unvisited')">Not Visited</button>
+          </div>
+          <input class="tfb-input" id="ord-search" placeholder="Search rep…" oninput="renderOrdRepTable()" style="width:180px">
+          <button class="btn btn-reset-inline" onclick="resetOrdFilters()">✕ Clear</button>
+        </div>
+        <div class="table-section" style="margin-bottom:16px">
+          <div class="table-header">
+            <h3>Orders by Rep <span id="ord-unmatched-note" style="font-size:11px;font-weight:400;color:var(--text3)"></span></h3>
+            <div class="table-controls"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="ord-table"><thead><tr>
+              <th onclick="sortOrd('rep')">Sales Rep</th><th onclick="sortOrd('rsm')">RSM</th><th onclick="sortOrd('asm')">ASM</th>
+              <th onclick="sortOrd('totalOrders')" class="ord-sort-desc">Orders</th>
+              <th onclick="sortOrd('totalValue')">Total Value €</th><th onclick="sortOrd('avgOrderValue')">Avg Value €</th>
+              <th onclick="sortOrd('eshop')">e-Shop</th><th onclick="sortOrd('oci')">OCI</th><th onclick="sortOrd('semiauto')">Semi-auto</th><th onclick="sortOrd('app')">App</th><th onclick="sortOrd('autonomous')">Auto</th><th onclick="sortOrd('assisted')">Asst</th>
+              <th onclick="sortOrd('convertedCustomers')">Converted</th><th onclick="sortOrd('uniqueCustomers')">Unique Custs</th>
+            </tr></thead><tbody id="ord-rep-tbody"></tbody></table>
+          </div>
+        </div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3>Top Customers by Orders</h3>
+            <input class="table-search" id="ord-cust-search" placeholder="Search customer…" oninput="renderOrdCustTable()" style="width:180px">
+          </div>
+          <div class="table-wrap">
+            <table class="ord-table"><thead><tr>
+              <th onclick="sortOrdCust('custNum')">Customer #</th><th onclick="sortOrdCust('name')">Company</th>
+              <th onclick="sortOrdCust('rep')">Sales Rep</th><th onclick="sortOrdCust('division')">Division</th>
+              <th onclick="sortOrdCust('orders')" class="ord-sort-desc">Orders</th>
+              <th onclick="sortOrdCust('value')">Total Value €</th><th onclick="sortOrdCust('avgVal')">Avg Value €</th>
+              <th onclick="sortOrdCust('channels')">Channels</th>
+            </tr></thead><tbody id="ord-cust-tbody"></tbody></table>
+          </div>
+          <div class="pagination">
+            <span id="ord-cust-page-info" style="font-size:11px;color:var(--text2)"></span>
+            <div class="pagination-btns" id="ord-cust-page-btns"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ALERTS ─────────────────────────────────────────────────────────── -->
+    <div id="tab-alerts" class="tab-content">
+      <div class="section-divider sec-toggle" data-sec="td-alerts" data-default="open">🔔 Alerts</div>
+      <div>
+      <div class="alert-kpi-row">
+        <div class="alert-kpi" style="--card-accent:var(--accent)"><div class="alert-kpi-label">Overdue Follow-Ups</div><div class="alert-kpi-value" id="al-kpi-fu">—</div><div class="alert-kpi-sub">High F/U, no revisit &gt;30d</div></div>
+        <div class="alert-kpi" style="--card-accent:var(--accent3)"><div class="alert-kpi-label">Churned Buyers</div><div class="alert-kpi-value" id="al-kpi-churn">—</div><div class="alert-kpi-sub">No digital order &gt;90d</div></div>
+        <div class="alert-kpi" style="--card-accent:var(--purple)"><div class="alert-kpi-label">Total Alerts</div><div class="alert-kpi-value" id="al-kpi-total">—</div><div class="alert-kpi-sub">requiring action</div></div>
+      </div>
+      <div class="table-section">
+        <div class="table-header">
+          <h3>Alert Queue <span id="al-count-label" style="color:var(--text2);font-size:12px;font-weight:400"></span></h3>
+          <div class="table-controls">
+            <div class="visit-status-toggle">
+              <button class="vs-btn active" id="al-type-all" onclick="setAlertType('all')">All</button>
+              <button class="vs-btn" id="al-type-fu" onclick="setAlertType('followup')">Overdue F/U</button>
+              <button class="vs-btn" id="al-type-churn" onclick="setAlertType('churn')">Churned</button>
+            </div>
+            <button class="vs-btn" id="al-show-dis" onclick="toggleShowDismissed()">Dismissed (0)</button>
+            <input class="table-search" id="al-search" placeholder="Search…" oninput="renderAlerts()" style="width:160px">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="alert-table"><thead><tr>
+            <th onclick="sortAlerts('type')">Type</th>
+            <th onclick="sortAlerts('custNum')">Customer #</th>
+            <th onclick="sortAlerts('name')">Company</th>
+            <th onclick="sortAlerts('rep')">Sales Rep</th>
+            <th onclick="sortAlerts('rsm')">RSM</th>
+            <th onclick="sortAlerts('asm')">ASM</th>
+            <th onclick="sortAlerts('lastVisit')">Last Visit</th>
+            <th onclick="sortAlerts('daysSinceVisit')">Days Since Visit</th>
+            <th onclick="sortAlerts('lastOrder')">Last Order</th>
+            <th onclick="sortAlerts('daysSinceOrder')">Days Since Order</th>
+            <th onclick="sortAlerts('interest')">Interest</th>
+            <th onclick="sortAlerts('followUp')">Follow-Up</th>
+            <th></th>
+          </tr></thead><tbody id="alert-tbody"></tbody></table>
+        </div>
+        <div class="pagination">
+          <span id="al-page-info" style="font-size:11px;color:var(--text2)"></span>
+          <div class="pagination-btns" id="al-page-btns"></div>
+        </div>
+      </div>
+      </div>
       <!-- Coverage -->
-      <div id="act-coverage" style="display:none">
+      <div class="section-divider sec-toggle" data-sec="td-cov" data-default="open">🗺 Coverage</div>
+      <div id="act-coverage">
         <div class="cov-kpi-row">
           <div class="cov-kpi" style="--card-accent:var(--accent)"><div class="cov-kpi-label">Total Customers</div><div class="cov-kpi-value" id="cov-kpi-total">—</div><div class="cov-kpi-sub">in Customers sheet</div></div>
           <div class="cov-kpi" style="--card-accent:var(--green)"><div class="cov-kpi-label">Visited</div><div class="cov-kpi-value" id="cov-kpi-visited">—</div><div class="cov-kpi-sub">at least once</div></div>
@@ -629,112 +775,6 @@ tbody td{padding:7px 10px;font-size:12px;white-space:nowrap;max-width:155px;over
             <span id="drill-page-info" style="font-size:11px;color:var(--text2)"></span>
             <div class="pagination-btns" id="drill-page-btns"></div>
           </div>
-        </div>
-      </div>
-
-      <!-- Orders -->
-      <div id="act-orders" style="display:none">
-        <div class="ord-kpi-row">
-          <div class="ord-kpi" style="--card-accent:var(--green)"><div class="ord-kpi-label">Total Digital Orders</div><div class="ord-kpi-value" id="ord-total">—</div><div class="ord-kpi-sub">all channels</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--accent3)"><div class="ord-kpi-label">Total Value</div><div class="ord-kpi-value" id="ord-value">—</div><div class="ord-kpi-sub">€ net</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--blue)"><div class="ord-kpi-label">Avg Order Value</div><div class="ord-kpi-value" id="ord-avg">—</div><div class="ord-kpi-sub">€ per order</div></div>
-           <div class="ord-kpi" style="--card-accent:var(--green)"><div class="ord-kpi-label">e-Shop (015)</div><div class="ord-kpi-value" id="ord-ch-eshop">—</div><div class="ord-kpi-sub">orders</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--purple)"><div class="ord-kpi-label">OCI (315)</div><div class="ord-kpi-value" id="ord-ch-oci">—</div><div class="ord-kpi-sub">orders</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--accent3)"><div class="ord-kpi-label">Semi-auto (330)</div><div class="ord-kpi-value" id="ord-ch-semiauto">—</div><div class="ord-kpi-sub">orders</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--accent2)"><div class="ord-kpi-label">App (303/304)</div><div class="ord-kpi-value" id="ord-ch-app">—</div><div class="ord-kpi-sub">orders</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--green)"><div class="ord-kpi-label">Autonomous</div><div class="ord-kpi-value" id="ord-ch-auto">—</div><div class="ord-kpi-sub">customer self-served</div></div>
-          <div class="ord-kpi" style="--card-accent:var(--accent)"><div class="ord-kpi-label">Assisted</div><div class="ord-kpi-value" id="ord-ch-asst">—</div><div class="ord-kpi-sub">backoffice input</div></div>
-        </div>
-         <div class="charts-grid" style="grid-template-columns:1.5fr 0.4fr 0.4fr;margin-bottom:16px">
-          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Orders Over Time</div><div style="height:185px"><canvas id="ord-chart-timeline"></canvas></div></div>
-          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--purple)"></span>Channel Mix</div><div style="height:185px"><canvas id="ord-chart-channels"></canvas></div></div>
-          <div class="chart-card"><div class="chart-title"><span class="dot" style="background:var(--green)"></span>Order Source</div><div style="height:185px"><canvas id="ord-chart-source"></canvas></div></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-          <span style="font-size:11px;font-weight:600;color:var(--text2)">Show customers:</span>
-          <div class="visit-status-toggle">
-            <button class="vs-btn active" id="ord-vs-all" onclick="setOrdVisitFilter('all')">All</button>
-            <button class="vs-btn" id="ord-vs-visited" onclick="setOrdVisitFilter('visited')">Visited</button>
-            <button class="vs-btn" id="ord-vs-unvisited" onclick="setOrdVisitFilter('unvisited')">Not Visited</button>
-          </div>
-          <input class="tfb-input" id="ord-search" placeholder="Search rep…" oninput="renderOrdRepTable()" style="width:180px">
-          <button class="btn btn-reset-inline" onclick="resetOrdFilters()">✕ Clear</button>
-        </div>
-        <div class="table-section" style="margin-bottom:16px">
-          <div class="table-header">
-            <h3>Orders by Rep</h3>
-            <span id="ord-unmatched-note" style="font-size:11px;color:var(--text3)"></span>
-          </div>
-          <div class="table-wrap">
-            <table class="ord-table"><thead><tr>
-              <th onclick="sortOrd('rep')">Sales Rep</th><th onclick="sortOrd('rsm')">RSM</th><th onclick="sortOrd('asm')">ASM</th>
-              <th onclick="sortOrd('totalOrders')" class="ord-sort-desc">Orders</th>
-              <th onclick="sortOrd('totalValue')">Total Value €</th><th onclick="sortOrd('avgOrderValue')">Avg Value €</th>
-              <th onclick="sortOrd('eshop')">e-Shop</th><th onclick="sortOrd('oci')">OCI</th><th onclick="sortOrd('semiauto')">Semi-auto</th><th onclick="sortOrd('app')">App</th><th onclick="sortOrd('autonomous')">Auto</th><th onclick="sortOrd('assisted')">Asst</th>
-              <th onclick="sortOrd('convertedCustomers')">Converted</th><th onclick="sortOrd('uniqueCustomers')">Unique Custs</th>
-            </tr></thead><tbody id="ord-rep-tbody"></tbody></table>
-          </div>
-        </div>
-        <div class="table-section">
-          <div class="table-header">
-            <h3>Top Customers by Orders</h3>
-            <input class="table-search" id="ord-cust-search" placeholder="Search customer…" oninput="renderOrdCustTable()" style="width:180px">
-          </div>
-          <div class="table-wrap">
-            <table class="ord-table"><thead><tr>
-              <th onclick="sortOrdCust('custNum')">Customer #</th><th onclick="sortOrdCust('name')">Company</th>
-              <th onclick="sortOrdCust('rep')">Sales Rep</th><th onclick="sortOrdCust('division')">Division</th>
-              <th onclick="sortOrdCust('orders')" class="ord-sort-desc">Orders</th>
-              <th onclick="sortOrdCust('value')">Total Value €</th><th onclick="sortOrdCust('avgVal')">Avg Value €</th>
-              <th onclick="sortOrdCust('channels')">Channels</th>
-            </tr></thead><tbody id="ord-cust-tbody"></tbody></table>
-          </div>
-          <div class="pagination">
-            <span id="ord-cust-page-info" style="font-size:11px;color:var(--text2)"></span>
-            <div class="pagination-btns" id="ord-cust-page-btns"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── ALERTS ─────────────────────────────────────────────────────────── -->
-    <div id="tab-alerts" class="tab-content">
-      <div class="alert-kpi-row">
-        <div class="alert-kpi" style="--card-accent:var(--accent)"><div class="alert-kpi-label">Overdue Follow-Ups</div><div class="alert-kpi-value" id="al-kpi-fu">—</div><div class="alert-kpi-sub">High F/U, no revisit &gt;30d</div></div>
-        <div class="alert-kpi" style="--card-accent:var(--accent3)"><div class="alert-kpi-label">Churned Buyers</div><div class="alert-kpi-value" id="al-kpi-churn">—</div><div class="alert-kpi-sub">No digital order &gt;90d</div></div>
-        <div class="alert-kpi" style="--card-accent:var(--purple)"><div class="alert-kpi-label">Total Alerts</div><div class="alert-kpi-value" id="al-kpi-total">—</div><div class="alert-kpi-sub">requiring action</div></div>
-      </div>
-      <div class="table-section">
-        <div class="table-header">
-          <h3>Alert Queue <span id="al-count-label" style="color:var(--text2);font-size:12px;font-weight:400"></span></h3>
-          <div class="table-controls">
-            <div class="visit-status-toggle">
-              <button class="vs-btn active" id="al-type-all" onclick="setAlertType('all')">All</button>
-              <button class="vs-btn" id="al-type-fu" onclick="setAlertType('followup')">Overdue F/U</button>
-              <button class="vs-btn" id="al-type-churn" onclick="setAlertType('churn')">Churned</button>
-            </div>
-            <input class="table-search" id="al-search" placeholder="Search…" oninput="renderAlerts()" style="width:160px">
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="alert-table"><thead><tr>
-            <th onclick="sortAlerts('type')">Type</th>
-            <th onclick="sortAlerts('custNum')">Customer #</th>
-            <th onclick="sortAlerts('name')">Company</th>
-            <th onclick="sortAlerts('rep')">Sales Rep</th>
-            <th onclick="sortAlerts('rsm')">RSM</th>
-            <th onclick="sortAlerts('asm')">ASM</th>
-            <th onclick="sortAlerts('lastVisit')">Last Visit</th>
-            <th onclick="sortAlerts('daysSinceVisit')">Days Since Visit</th>
-            <th onclick="sortAlerts('lastOrder')">Last Order</th>
-            <th onclick="sortAlerts('daysSinceOrder')">Days Since Order</th>
-            <th onclick="sortAlerts('interest')">Interest</th>
-            <th onclick="sortAlerts('followUp')">Follow-Up</th>
-          </tr></thead><tbody id="alert-tbody"></tbody></table>
-        </div>
-        <div class="pagination">
-          <span id="al-page-info" style="font-size:11px;color:var(--text2)"></span>
-          <div class="pagination-btns" id="al-page-btns"></div>
         </div>
       </div>
     </div>
@@ -791,9 +831,10 @@ let ORD_KPI=null,ordVisitFilter='all';
 let _hierarchy={rsmSet:new Set(),asmByRsm:{},repByAsm:{}};
 let alertRows=[],alertType='all',alertSortCol='daysSinceVisit',alertSortDir=-1,alertPage=1;
 let EBIZ_DATA=null;
+let SCOPE={managers:[],excludeReps:[]},DISMISSED=new Set(),SCOPE_ON=false,SHOW_DISMISSED=false;
 const PAGE_SIZE=25,DRILL_SIZE=50,ORD_CUST_SIZE=25,AL_PAGE_SIZE=50;
 
-window.addEventListener('DOMContentLoaded',()=>{attachSidebarListeners();fetchLive();});
+window.addEventListener('DOMContentLoaded',()=>{attachSidebarListeners();restoreUI();initSections();initColChoosers();fetchLive();});
 
 // ── DRAWER ─────────────────────────────────────────────────────────────────
 function openDrawer(){document.getElementById('sidebar').classList.add('drawer-open');document.getElementById('drawer-overlay').classList.add('open');document.getElementById('sidebar-close').style.display='flex';}
@@ -825,7 +866,46 @@ async function fetchLive(){
     fetchOrderKPIs();
     fetchOrdersData();
     fetchEBizStats();
+    fetchAlertState();
   }catch(e){setStatus('err','✗ '+e.message+(shownSaved?' — showing saved data':''));}
+}
+
+// ── SCOPE + DISMISSED ALERTS ────────────────────────────────────────────────
+async function fetchAlertState(){
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=alert_state');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    SCOPE={managers:(d.managers||[]).map(normRep),excludeReps:(d.excludeReps||[]).map(normRep)};
+    DISMISSED=new Set(d.dismissed||[]);
+    updateScopeButtons();if(SCOPE_ON)applyFilters();else buildAlerts();
+  }catch(e){console.log('alert_state failed',e);}
+}
+function inScope(rsm,asm,rep){
+  if(!SCOPE_ON||!SCOPE.managers.length)return true;
+  if(SCOPE.excludeReps.includes(normRep(rep)))return false;
+  return SCOPE.managers.includes(normRep(rsm))||SCOPE.managers.includes(normRep(asm));
+}
+function setScope(on){SCOPE_ON=!!on;updateScopeButtons();saveUI();applyFilters();}
+function updateScopeButtons(){
+  const a=document.getElementById('scope-all'),t=document.getElementById('scope-attica');if(!a||!t)return;
+  a.classList.toggle('active',!SCOPE_ON);t.classList.toggle('active',SCOPE_ON);
+  t.title=SCOPE.managers.length?'Managers: '+SCOPE.managers.join(', ')+(SCOPE.excludeReps.length?' · Excluded reps: '+SCOPE.excludeReps.join(', '):'')+' — edit in the Scope tab of the sheet':'Loading scope list…';
+}
+function toggleShowDismissed(){SHOW_DISMISSED=!SHOW_DISMISSED;document.getElementById('al-show-dis').classList.toggle('active',SHOW_DISMISSED);alertPage=1;renderAlerts();}
+async function dismissAlert(btn){
+  const key=btn.dataset.key,undo=btn.dataset.undo==='1';
+  if(undo)DISMISSED.delete(key);else DISMISSED.add(key);
+  buildAlerts();
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=dismiss&key='+encodeURIComponent(key)+'&type='+encodeURIComponent(btn.dataset.type)+'&customer='+encodeURIComponent(btn.dataset.cust)+(undo?'&undo=1':''));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();if(d.error)throw new Error(d.error);
+  }catch(e){
+    if(undo)DISMISSED.add(key);else DISMISSED.delete(key);
+    buildAlerts();
+    document.getElementById('al-count-label').textContent='⚠ could not save: '+e.message;
+  }
 }
 
 async function fetchEBizStats(){
@@ -871,6 +951,7 @@ function ebizActiveCustomerCount(rangeStart,rangeEnd,rsm,asm,rep){
     if(rsm&&o.rsm!==rsm)return;
     if(asm&&o.asm!==asm)return;
     if(rep&&o.salesRep!==rep)return;
+    if(!inScope(o.rsm,o.asm,o.salesRep))return;
     set.add(o.custNum);
   });
   return set.size;
@@ -890,6 +971,7 @@ function renderEBizSnapshotKPIs(){
     if(rsm&&r.rsm!==rsm)return false;
     if(asm&&r.asm!==asm)return false;
     if(rep&&normRep(r.rep)!==normRep(rep))return false;
+    if(!inScope(r.rsm,r.asm,r.rep))return false;
     return true;
   };
 
@@ -926,10 +1008,13 @@ function renderEBizSnapshotKPIs(){
   const share=ck.eshopSharePct;
   document.getElementById('ebiz-kpi-share').textContent=share+'%';
   const ok=share>=14.5;
+  renderEshopTrend(matchFilters);
   document.getElementById('ebiz-kpi-share-badge').innerHTML=`<span class="badge ${ok?'by':'bni'}">${ok?'▲':'▼'} vs 14.5% target · ${periodLabel}</span>`;
 }
 
+let _covBusy=false;
 async function fetchCoverageSummary(){
+  if(_covBusy)return;_covBusy=true;
   document.getElementById('cov-status-label').textContent='loading…';
   try{
     const r=await fetch(SCRIPT_URL+'?action=coverage_summary');
@@ -943,7 +1028,7 @@ async function fetchCoverageSummary(){
     document.getElementById('cov-status-label').textContent='⚠ '+e.message;
     buildHierarchyFromAllData();
     populateTopFilters();
-  }
+  }finally{_covBusy=false;}
 }
 
 async function fetchOrderKPIs(){
@@ -998,6 +1083,7 @@ function populateTopFilters(){
   [..._hierarchy.rsmSet].sort().forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;rsmSel.appendChild(o);});
   if(prev.rsm)rsmSel.value=prev.rsm;
   refreshAsmOptions(prev.asm,prev.rep);
+  if(applyPendingSelects())applyFilters();
 }
 function refreshAsmOptions(prevAsm,prevRep){
   const rsmVal=document.getElementById('tf-rsm').value;
@@ -1044,6 +1130,7 @@ function populateSidebarDropdowns(){
   fill('filter-barrier',vals('Barrier Type'));
   fill('filter-maturity',vals('Digital Maturity Stage'));
   fill('filter-division',vals('Division'));
+  applyPendingSelects();
 }
 function attachSidebarListeners(){
   ['filter-already','filter-opened','filter-app','filter-tech','filter-behaviour','filter-interest','filter-opp','filter-barrier','filter-followup','filter-maturity','filter-division'].forEach(id=>{
@@ -1082,6 +1169,7 @@ function applyFilters(){
     if(rsm&&r['RSM']!==rsm)return false;
     if(asm&&r['ASM']!==asm)return false;
     if(rep&&r['Sales Rep']!==rep)return false;
+    if(!inScope(r['RSM'],r['ASM'],r['Sales Rep']))return false;
     if(already&&r['Already Eshop Account']!==already)return false;
     if(opened&&r['Opened During Visit']!==opened)return false;
     if(app&&r['App Engaged']!==app)return false;
@@ -1176,7 +1264,7 @@ function renderOverviewOrderKPIs(){
   const dTo=pd((document.getElementById('tf-date-to')||{value:''}).value);
   if(ORD_DATA&&ORD_DATA.allOrders){
     const fo=(ORD_DATA.allOrders||[]).filter(o=>{
-      if(rsm&&o.rsm!==rsm)return false;if(asm&&o.asm!==asm)return false;if(rep&&o.salesRep!==rep)return false;
+      if(rsm&&o.rsm!==rsm)return false;if(asm&&o.asm!==asm)return false;if(rep&&o.salesRep!==rep)return false;if(!inScope(o.rsm,o.asm,o.salesRep))return false;
       if(dFrom||dTo){const d=pd(o.date);if(!d)return false;if(dFrom&&d<dFrom)return false;if(dTo&&d>dTo)return false;}
       return true;
     });
@@ -1191,7 +1279,7 @@ function renderOverviewOrderKPIs(){
     const visitedCusts=new Set(ALL_DATA.filter(r=>{
       if(dFrom){const d=pd(r['Date']);if(!d||d<dFrom)return false;}
       if(dTo){const d=pd(r['Date']);if(!d||d>dTo)return false;}
-      if(rsm&&r['RSM']!==rsm)return false;if(asm&&r['ASM']!==asm)return false;if(rep&&r['Sales Rep']!==rep)return false;
+      if(rsm&&r['RSM']!==rsm)return false;if(asm&&r['ASM']!==asm)return false;if(rep&&r['Sales Rep']!==rep)return false;if(!inScope(r['RSM'],r['ASM'],r['Sales Rep']))return false;
       return true;
     }).map(r=>r['Customer Number']).filter(Boolean));
     const converted=new Set(fo.filter(o=>visitedCusts.has(o.custNum)).map(o=>o.custNum)).size;
@@ -1264,10 +1352,10 @@ function updateCharts(){
 // ── DATA TABLE ───────────────────────────────────────────────────────────────
 function sortBy(col){
   if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=1;}
-  document.querySelectorAll('thead th').forEach(th=>th.classList.remove('sort-asc','sort-desc'));
+  document.querySelectorAll('#visit-table thead th').forEach(th=>th.classList.remove('sort-asc','sort-desc'));
   const cols=['Date','Sales Rep','Customer Number','Company Name','RSM','ASM','Division','Already Eshop Account','Opened During Visit','App Engaged','Tech Savvy Level','Digital Behaviour','Interest Level','Opportunity Type','Barrier Type','Follow Up Priority','Activation Potential','Visit Outcome Score','Digital Maturity Stage','Converted','Notes'];
-  const idx=cols.indexOf(col);if(idx>=0)document.querySelectorAll('thead th')[idx].classList.add(sortDir===1?'sort-asc':'sort-desc');
-  renderTable();
+  const idx=cols.indexOf(col);if(idx>=0)document.querySelectorAll('#visit-table thead th')[idx].classList.add(sortDir===1?'sort-asc':'sort-desc');
+  saveUI();renderTable();
 }
 const bYN=v=>v==='Yes'?'<span class="badge by">Yes</span>':'<span class="badge bn">No</span>';
 const bInt=v=>{const m={'High':'bhi','Medium':'bme','Pending':'bpe','Not Interested':'bni','N/A':'bna','':'bna'};return`<span class="badge ${m[v]||'bna'}">${v||'—'}</span>`;};
@@ -1541,7 +1629,7 @@ ${barrierRows.map(([b,c])=>`<tr><td>${b}</td><td style="font-weight:700">${c}</t
 
 // ── REP PERFORMANCE ──────────────────────────────────────────────────────────
 function filterByRep(name){document.getElementById('tf-rep').value=name;refreshRepOptions(name);applyFilters();switchTab('activity');switchActivity('visits');}
-function sortRep(col){
+function sortRep(col){setTimeout(saveUI,0);
   if(repSortCol===col)repSortDir*=-1;else{repSortCol=col;repSortDir=(col==='name'||col==='division')?1:-1;}
   document.querySelectorAll('.rep-table th').forEach(th=>th.classList.remove('rep-sort-asc','rep-sort-desc'));
   const cols=['name','division','visits','opened','app','highInt','highFU','eproc','ordered','avg','avgOutcome','sr','regCust','activeLM','turnoverLM','eshopShare'];
@@ -1673,7 +1761,7 @@ function showRepDetail(name){
   renderRepDetailVisits();
   setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
 }
-  function sortRepDetail(col){
+  function sortRepDetail(col){setTimeout(saveUI,0);
   if(repDetailSortCol===col)repDetailSortDir*=-1;else{repDetailSortCol=col;repDetailSortDir=col==='Date'?-1:1;}
   renderRepDetailVisits();
 }
@@ -1711,7 +1799,7 @@ function showRepDetail(name){
 // ── COVERAGE ─────────────────────────────────────────────────────────────────
 function setCovVisitFilter(mode){covVisitFilter=mode;['all','visited','unvisited'].forEach(m=>document.getElementById('vs-'+m).classList.toggle('active',m===mode));renderCovTable();}
 function resetCovFilters(){const s=document.getElementById('cov-search');if(s)s.value='';covVisitFilter='all';['all','visited','unvisited'].forEach(m=>document.getElementById('vs-'+m).classList.toggle('active',m==='all'));renderCovTable();}
-function sortCov(col){
+function sortCov(col){setTimeout(saveUI,0);
   if(covSortCol===col)covSortDir*=-1;else{covSortCol=col;covSortDir=(col==='rep'||col==='rsm'||col==='asm')?1:-1;}
   document.querySelectorAll('.cov-table th').forEach(th=>th.classList.remove('cov-sort-asc','cov-sort-desc'));
   const cols=['rep','rsm','asm','total','visited','unvisited','ordered','pct'];
@@ -1741,6 +1829,7 @@ function renderCovTable(){
   });
   if(search)rows=rows.filter(d=>(d.rep+d.rsm+d.asm).toLowerCase().includes(search));
   if(rsmF)rows=rows.filter(d=>d.rsm===rsmF);if(asmF)rows=rows.filter(d=>d.asm===asmF);if(repF)rows=rows.filter(d=>d.rep===repF);
+  rows=rows.filter(d=>inScope(d.rsm,d.asm,d.rep));
   if(covVisitFilter==='visited')rows=rows.filter(d=>d.visited>0);else if(covVisitFilter==='unvisited')rows=rows.filter(d=>d.visited===0);
   rows.sort((a,b)=>{let va=a[covSortCol],vb=b[covSortCol];if(typeof va==='string')return va.localeCompare(vb)*covSortDir;return(va-vb)*covSortDir;});
   const totalCusts=rows.reduce((s,d)=>s+d.total,0),totalVisited=rows.reduce((s,d)=>s+d.visited,0),totalOrdered=rows.reduce((s,d)=>s+(d.ordered||0),0);
@@ -1778,7 +1867,7 @@ async function openDrill(repName){
     renderDrill();setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}),50);
   }catch(e){document.getElementById('drill-body').innerHTML=`<div class="drill-empty">⚠ ${e.message}</div>`;}
 }
-function sortDrill(col){if(drillSortCol===col)drillSortDir*=-1;else{drillSortCol=col;drillSortDir=col==='lastVisited'?-1:1;}drillPage=1;renderDrill();}
+function sortDrill(col){setTimeout(saveUI,0);if(drillSortCol===col)drillSortDir*=-1;else{drillSortCol=col;drillSortDir=col==='lastVisited'?-1:1;}drillPage=1;renderDrill();}
 function closeDrill(){document.getElementById('drill-panel').style.display='none';drillData=null;}
 function renderDrill(){
   if(!drillData)return;
@@ -1830,7 +1919,7 @@ function renderOrdersSection(){
   const dFrom=pd((document.getElementById('tf-date-from')||{value:''}).value);
   const dTo=pd((document.getElementById('tf-date-to')||{value:''}).value);
   const fo=(ORD_DATA.allOrders||[]).filter(o=>{
-    if(rsm&&o.rsm!==rsm)return false;if(asm&&o.asm!==asm)return false;if(rep&&o.salesRep!==rep)return false;
+    if(rsm&&o.rsm!==rsm)return false;if(asm&&o.asm!==asm)return false;if(rep&&o.salesRep!==rep)return false;if(!inScope(o.rsm,o.asm,o.salesRep))return false;
     if(dFrom||dTo){const d=pd(o.date);if(!d)return false;if(dFrom&&d<dFrom)return false;if(dTo&&d>dTo)return false;}
     return true;
   });
@@ -1846,6 +1935,7 @@ function renderOrdersSection(){
   const asstCount=fo.filter(o=>o.source==='Assisted').length;
   document.getElementById('ord-ch-auto').textContent=autoCount.toLocaleString();
   document.getElementById('ord-ch-asst').textContent=asstCount.toLocaleString();
+  document.getElementById('ord-ch-auto-pct').textContent=(tot?Math.round(autoCount/tot*100):0)+'% self-served';
   if(ORD_DATA.unmatchedCount>0)document.getElementById('ord-unmatched-note').textContent=`ℹ ${ORD_DATA.unmatchedCount} orders unmatched`;
    const weeklyOrd={};fo.forEach(o=>{const d=pd(o.date);if(!d)return;const wk=weekKey(d);if(!weeklyOrd[wk.key])weeklyOrd[wk.key]={label:wk.label,count:0};weeklyOrd[wk.key].count++;});
   const wOK=Object.keys(weeklyOrd).sort();
@@ -1862,7 +1952,7 @@ function renderOrdersSection(){
   renderOrdRepTable();renderOrdCustTable();
   renderOverviewOrderKPIs();
 }
-function sortOrd(col){if(ordSortCol===col)ordSortDir*=-1;else{ordSortCol=col;ordSortDir=(col==='rep'||col==='rsm'||col==='asm')?1:-1;}renderOrdRepTable();}
+function sortOrd(col){setTimeout(saveUI,0);if(ordSortCol===col)ordSortDir*=-1;else{ordSortCol=col;ordSortDir=(col==='rep'||col==='rsm'||col==='asm')?1:-1;}renderOrdRepTable();}
 function renderOrdRepTable(){
   if(!ORD_DATA)return;
   const rsm=(document.getElementById('tf-rsm')||{}).value||'';
@@ -1871,7 +1961,7 @@ function renderOrdRepTable(){
   const search=(document.getElementById('ord-search')||{value:''}).value.toLowerCase();
   const visitedReps=new Set(filtered.map(r=>r['Sales Rep']).filter(Boolean));
   let rows=[...ORD_DATA.repList].filter(r=>{
-    if(rsm&&r.rsm!==rsm)return false;if(asm&&r.asm!==asm)return false;if(rep&&r.rep!==rep)return false;
+    if(rsm&&r.rsm!==rsm)return false;if(asm&&r.asm!==asm)return false;if(rep&&r.rep!==rep)return false;if(!inScope(r.rsm,r.asm,r.rep))return false;
     if(search&&!(r.rep+r.rsm+r.asm).toLowerCase().includes(search))return false;
     if(ordVisitFilter==='visited'&&!visitedReps.has(r.rep))return false;
     if(ordVisitFilter==='unvisited'&&visitedReps.has(r.rep))return false;
@@ -1888,7 +1978,7 @@ function renderOrdRepTable(){
     <td style="text-align:center">${r.uniqueCustomers}</td></tr>`).join('')
     :'<tr><td colspan="14" style="text-align:center;padding:24px;color:var(--text3)">No data</td></tr>';
 }
-function sortOrdCust(col){if(ordCustSortCol===col)ordCustSortDir*=-1;else{ordCustSortCol=col;ordCustSortDir=(col==='custNum'||col==='name'||col==='rep'||col==='division')?1:-1;}ordCustPage=1;renderOrdCustTable();}
+function sortOrdCust(col){setTimeout(saveUI,0);if(ordCustSortCol===col)ordCustSortDir*=-1;else{ordCustSortCol=col;ordCustSortDir=(col==='custNum'||col==='name'||col==='rep'||col==='division')?1:-1;}ordCustPage=1;renderOrdCustTable();}
 function renderOrdCustTable(){
   if(!ORD_DATA)return;
   const rsm=(document.getElementById('tf-rsm')||{}).value||'';
@@ -1897,7 +1987,7 @@ function renderOrdCustTable(){
   const search=fold((document.getElementById('ord-cust-search')||{value:''}).value);
   const visitedCusts=new Set(filtered.map(r=>r['Customer Number']).filter(Boolean));
   let rows=[...ORD_DATA.topCustomers].filter(c=>{
-    if(rsm&&c.rsm!==rsm)return false;if(asm&&c.asm!==asm)return false;if(rep&&c.rep!==rep)return false;
+    if(rsm&&c.rsm!==rsm)return false;if(asm&&c.asm!==asm)return false;if(rep&&c.rep!==rep)return false;if(!inScope(c.rsm,c.asm,c.rep))return false;
     if(search&&!fold(c.custNum+c.name+c.rep+c.division).includes(search))return false;
     if(ordVisitFilter==='visited'&&!visitedCusts.has(c.custNum))return false;
     if(ordVisitFilter==='unvisited'&&visitedCusts.has(c.custNum))return false;
@@ -1945,12 +2035,13 @@ function buildAlerts(){
     if(rsm&&latest['RSM']!==rsm)return;
     if(asm&&latest['ASM']!==asm)return;
     if(rep&&latest['Sales Rep']!==rep)return;
+    if(!inScope(latest['RSM'],latest['ASM'],latest['Sales Rep']))return;
     const latestDate=pd(latest['Date']);
     if(!latestDate)return;
     const daysAgo=daysBetween(latestDate,now);
     if(daysAgo<OVERDUE_DAYS)return; // recently revisited or recent high FU — not overdue yet
     fuAlerts.push({
-      type:'followup',typeLabel:'Overdue F/U',
+      type:'followup',typeLabel:'Overdue F/U',key:'fu|'+cn+'|'+latest['Date'],
       custNum:cn,name:latest['Company Name']||'—',
       rep:latest['Sales Rep']||'—',rsm:latest['RSM']||'—',asm:latest['ASM']||'—',
       lastVisit:latest['Date'],daysSinceVisit:daysAgo,
@@ -1974,13 +2065,14 @@ function buildAlerts(){
       if(rsm&&o.rsm!==rsm)return;
       if(asm&&o.asm!==asm)return;
       if(rep&&o.salesRep!==rep)return;
+      if(!inScope(o.rsm,o.asm,o.salesRep))return;
       const daysAgo=daysBetween(o.date,now);
       if(daysAgo<CHURN_DAYS)return;
       // Find their last visit info if any
       const visits=custVisitMap[o.custNum]||[];
       const latestVisit=visits.sort((a,b)=>{const pa=pd(a['Date']),pb=pd(b['Date']);return pa&&pb?pb-pa:0;})[0];
       churnAlerts.push({
-        type:'churn',typeLabel:'Churned Buyer',
+        type:'churn',typeLabel:'Churned Buyer',key:'ch|'+o.custNum+'|'+o.dateStr,
         custNum:o.custNum,name:o.name||'—',
         rep:o.salesRep||'—',rsm:o.rsm||'—',asm:o.asm||'—',
         lastVisit:latestVisit?latestVisit['Date']:'—',
@@ -1994,7 +2086,10 @@ function buildAlerts(){
   }
 
   alertRows=[...fuAlerts,...churnAlerts];
-  const fuCount=fuAlerts.length,churnCount=churnAlerts.length,total=alertRows.length;
+  alertRows.forEach(a=>{a.dismissed=DISMISSED.has(a.key);});
+  const live=alertRows.filter(a=>!a.dismissed);
+  const fuCount=live.filter(a=>a.type==='followup').length,churnCount=live.filter(a=>a.type==='churn').length,total=live.length;
+  const disBtn=document.getElementById('al-show-dis');if(disBtn)disBtn.textContent='Dismissed ('+(alertRows.length-total)+')';
   document.getElementById('al-kpi-fu').textContent=fuCount;
   document.getElementById('al-kpi-churn').textContent=churnCount;
   document.getElementById('al-kpi-total').textContent=total;
@@ -2012,7 +2107,7 @@ function setAlertType(type){
   renderAlerts();
 }
 
-function sortAlerts(col){
+function sortAlerts(col){setTimeout(saveUI,0);
   if(alertSortCol===col)alertSortDir*=-1;else{alertSortCol=col;alertSortDir=['custNum','name','rep','rsm','asm','type'].includes(col)?1:-1;}
   document.querySelectorAll('.alert-table th').forEach(th=>th.classList.remove('al-sort-asc','al-sort-desc'));
   const cols=['type','custNum','name','rep','rsm','asm','lastVisit','daysSinceVisit','lastOrder','daysSinceOrder','interest','followUp'];
@@ -2023,6 +2118,7 @@ function sortAlerts(col){
 function renderAlerts(){
   const search=fold((document.getElementById('al-search')||{value:''}).value);
   let rows=alertRows.filter(a=>{
+    if(a.dismissed!==SHOW_DISMISSED)return false;
     if(alertType==='followup'&&a.type!=='followup')return false;
     if(alertType==='churn'&&a.type!=='churn')return false;
     if(search&&!fold(a.custNum+a.name+a.rep+a.rsm+a.asm).includes(search))return false;
@@ -2052,7 +2148,8 @@ function renderAlerts(){
       <td>${daysPill(a.daysSinceOrder)}</td>
       <td>${bInt(a.interest)}</td>
       <td>${bFU(a.followUp)}</td>
-    </tr>`).join(''):'<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--green)">✓ No alerts for current filters</td></tr>';
+      <td><button class="vs-btn" data-key="${escH(a.key)}" data-type="${a.type}" data-cust="${escH(a.custNum)}" data-undo="${a.dismissed?'1':'0'}" onclick="dismissAlert(this)" title="${a.dismissed?'Restore this alert':'Not needed — hide this alert'}">${a.dismissed?'↺ Undo':'✕ Dismiss'}</button></td>
+    </tr>`).join(''):`<tr><td colspan="13" style="text-align:center;padding:32px;color:var(--green)">${SHOW_DISMISSED?'No dismissed alerts':'✓ No alerts for current filters'}</td></tr>`;
   renderPagination('al-page-btns',alertPage,pages,p=>{alertPage=p;renderAlerts();});
 }
 
@@ -2098,6 +2195,134 @@ function renderAlerts(){
 })();
 
 
+// ── v10: UI STATE (remembered between visits) ─────────────────────────────
+const UI_KEY='wurth_ui_v1';
+const FILTER_IDS=['filter-already','filter-opened','filter-app','filter-tech','filter-behaviour','filter-interest','filter-opp','filter-barrier','filter-followup','filter-maturity','filter-division','search-input','score-min','score-max','outcome-min','outcome-max','tf-rsm','tf-asm','tf-rep','tf-date-from','tf-date-to'];
+let UI={tab:'snapshot',act:'visits',sections:{},cols:{},filters:{},sorts:{},scope:false,qp:'all',moreOpen:false};
+let PENDING_SELECTS={};
+try{Object.assign(UI,JSON.parse(localStorage.getItem(UI_KEY)||'{}'));}catch(e){}
+function saveUI(){
+  try{
+    UI.filters={};FILTER_IDS.forEach(id=>{const el=document.getElementById(id);if(el&&el.value)UI.filters[id]=el.value;});
+    Object.keys(PENDING_SELECTS).forEach(id=>{UI.filters[id]=PENDING_SELECTS[id];});
+    UI.sorts={sortCol,sortDir,repSortCol,repSortDir,covSortCol,covSortDir,ordSortCol,ordSortDir,ordCustSortCol,ordCustSortDir,alertSortCol,alertSortDir,drillSortCol,drillSortDir};
+    UI.scope=SCOPE_ON;
+    const qa=document.querySelector('.qp-btn.active[id^="qp-"]');UI.qp=qa?qa.id.slice(3):'';
+    const mf=document.getElementById('more-filters');UI.moreOpen=!!(mf&&mf.open);
+    localStorage.setItem(UI_KEY,JSON.stringify(UI));
+  }catch(e){}
+}
+function restoreUI(){
+  const st=UI.sorts||{};
+  if(st.sortCol){sortCol=st.sortCol;sortDir=st.sortDir;}
+  if(st.repSortCol){repSortCol=st.repSortCol;repSortDir=st.repSortDir;}
+  if(st.covSortCol){covSortCol=st.covSortCol;covSortDir=st.covSortDir;}
+  if(st.ordSortCol){ordSortCol=st.ordSortCol;ordSortDir=st.ordSortDir;}
+  if(st.ordCustSortCol){ordCustSortCol=st.ordCustSortCol;ordCustSortDir=st.ordCustSortDir;}
+  if(st.alertSortCol){alertSortCol=st.alertSortCol;alertSortDir=st.alertSortDir;}
+  if(st.drillSortCol){drillSortCol=st.drillSortCol;drillSortDir=st.drillSortDir;}
+  SCOPE_ON=!!UI.scope;updateScopeButtons();
+  Object.entries(UI.filters||{}).forEach(([id,v])=>{
+    const el=document.getElementById(id);if(!el)return;
+    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))PENDING_SELECTS[id]=v;else el.value=v;
+  });
+  if(UI.qp!==undefined){document.querySelectorAll('.qp-btn[id^="qp-"]').forEach(b=>b.classList.toggle('active',b.id==='qp-'+UI.qp));}
+  const mf=document.getElementById('more-filters');if(mf){mf.open=!!UI.moreOpen;mf.addEventListener('toggle',saveUI);}
+  if(UI.act&&UI.act!=='visits'&&document.getElementById('act-'+UI.act))switchActivity(UI.act);
+  if(UI.tab&&UI.tab!=='snapshot'&&document.getElementById('tab-'+UI.tab))switchTab(UI.tab);
+}
+function applyPendingSelects(){
+  let applied=false;
+  ['tf-rsm','tf-asm','tf-rep'].concat(Object.keys(PENDING_SELECTS)).forEach(id=>{
+    if(!(id in PENDING_SELECTS))return;
+    const el=document.getElementById(id);if(!el)return;
+    if([...el.options].some(o=>o.value===PENDING_SELECTS[id])){
+      el.value=PENDING_SELECTS[id];delete PENDING_SELECTS[id];applied=true;
+      if(id==='tf-rsm')refreshAsmOptions(PENDING_SELECTS['tf-asm']||'',PENDING_SELECTS['tf-rep']||'');
+      if(id==='tf-asm')refreshRepOptions(PENDING_SELECTS['tf-rep']||'');
+    }
+  });
+  return applied;
+}
+window.addEventListener('pagehide',saveUI);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveUI();});
+document.addEventListener('change',e=>{if(e.target&&FILTER_IDS.includes(e.target.id))saveUI();});
+document.addEventListener('input',e=>{if(e.target&&FILTER_IDS.includes(e.target.id)){clearTimeout(window._uiT);window._uiT=setTimeout(saveUI,600);}});
+
+// ── v10: COLLAPSIBLE SECTIONS ─────────────────────────────────────────────
+function initSections(){
+  document.querySelectorAll('.sec-toggle[data-sec]').forEach(h=>{
+    const key=h.dataset.sec;
+    const collapsed=key in UI.sections?UI.sections[key]:h.dataset.default==='closed';
+    setSection(h,collapsed);
+    h.addEventListener('click',e=>{
+      if(e.target.closest('.tip'))return;
+      const now=!h.classList.contains('collapsed');
+      setSection(h,now);UI.sections[key]=now;saveUI();
+      if(!now)setTimeout(()=>Object.values(charts).forEach(c=>{try{c.resize();}catch(_){}}),30);
+    });
+  });
+}
+function setSection(h,collapsed){
+  h.classList.toggle('collapsed',collapsed);
+  const t=h.nextElementSibling;if(t)t.classList.toggle('sec-hidden',collapsed);
+}
+
+// ── v10: COLUMN CHOOSER ───────────────────────────────────────────────────
+const COL_TABLES=[
+  {key:'visits',sel:'#visit-table',hide:['RSM','ASM','Division','Had Acct','Opened','App','Tech','Opportunity','Activation','Visit Score','Maturity']},
+  {key:'reps',sel:'.rep-table',hide:['App','Avg Activation','Avg Visit Score','Success Rate']},
+  {key:'ordreps',sel:'#ord-rep-tbody',hide:[]},
+  {key:'alerts',sel:'.alert-table',hide:['RSM','ASM']},
+  {key:'cov',sel:'.cov-table',hide:[]}
+];
+function thLabel(th){return(th.childNodes[0]&&th.childNodes[0].textContent||th.textContent).trim();}
+function initColChoosers(){
+  COL_TABLES.forEach(cfg=>{
+    let table=document.querySelector(cfg.sel);if(!table)return;
+    if(table.tagName!=='TABLE')table=table.closest('table');
+    if(!table.id)table.id='tbl-'+cfg.key;
+    const ths=[...table.querySelectorAll('thead th')];
+    const labels=ths.map(thLabel);
+    if(!UI.cols[cfg.key])UI.cols[cfg.key]=cfg.hide.slice();
+    const styleEl=document.createElement('style');document.head.appendChild(styleEl);
+    const apply=()=>{
+      const hidden=UI.cols[cfg.key];
+      styleEl.textContent=labels.map((l,i)=>l&&hidden.includes(l)?`#${table.id} tr>*:nth-child(${i+1}){display:none}`:'').join('\n');
+    };
+    apply();
+    const header=table.closest('.table-section')&&table.closest('.table-section').querySelector('.table-header');
+    if(!header)return;
+    let ctr=header.querySelector('.table-controls');if(!ctr){ctr=document.createElement('div');ctr.className='table-controls';header.appendChild(ctr);}
+    const wrap=document.createElement('div');wrap.className='col-chooser';
+    wrap.innerHTML=`<button class="btn btn-reset-inline" type="button">☰ Columns</button><div class="col-menu"><div class="col-menu-actions"><button class="vs-btn" type="button" data-a="all">Show all</button><button class="vs-btn" type="button" data-a="def">Default</button></div>${labels.map((l,i)=>l?`<label><input type="checkbox" data-l="${escH(l)}" ${UI.cols[cfg.key].includes(l)?'':'checked'}> ${escH(l)}</label>`:'').join('')}</div>`;
+    ctr.insertBefore(wrap,ctr.firstChild);
+    const menu=wrap.querySelector('.col-menu');
+    wrap.querySelector('button').addEventListener('click',e=>{e.stopPropagation();document.querySelectorAll('.col-menu.open').forEach(m=>{if(m!==menu)m.classList.remove('open');});menu.classList.toggle('open');});
+    menu.addEventListener('click',e=>e.stopPropagation());
+    const sync=()=>{menu.querySelectorAll('input[data-l]').forEach(cb=>{cb.checked=!UI.cols[cfg.key].includes(cb.dataset.l);});apply();saveUI();};
+    menu.addEventListener('change',e=>{const cb=e.target;if(!cb.dataset.l)return;const h=UI.cols[cfg.key].filter(x=>x!==cb.dataset.l);if(!cb.checked)h.push(cb.dataset.l);UI.cols[cfg.key]=h;sync();});
+    menu.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{UI.cols[cfg.key]=b.dataset.a==='all'?[]:cfg.hide.slice();sync();}));
+  });
+  document.addEventListener('click',()=>document.querySelectorAll('.col-menu.open').forEach(m=>m.classList.remove('open')));
+}
+
+// ── v10: E-SHOP SHARE TREND ───────────────────────────────────────────────
+function renderEshopTrend(matchFilters){
+  const el=document.getElementById('chart-eshop-trend');if(!el||!EBIZ_DATA)return;
+  const by={};
+  (EBIZ_DATA.history||[]).forEach(r=>{if(!matchFilters(r))return;if(!by[r.month])by[r.month]={t:0,e:0};by[r.month].t+=r.turnoverLM;by[r.month].e+=r.eshopTurnover;});
+  const months=Object.keys(by).sort();
+  const vals=months.map(m=>by[m].t>0?Math.round(by[m].e/by[m].t*1000)/10:0);
+  if(charts['chart-eshop-trend'])charts['chart-eshop-trend'].destroy();
+  charts['chart-eshop-trend']=new Chart(el,{type:'line',data:{labels:months,datasets:[
+    {label:'e-Shop share %',data:vals,borderColor:'#06d6a0',backgroundColor:'rgba(6,214,160,.12)',borderWidth:2,tension:0.35,pointRadius:3,fill:true},
+    {label:'Target 14.5%',data:months.map(()=>14.5),borderColor:'#ffd166',borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#1e2235',borderColor:'#2a2f45',borderWidth:1,padding:9,callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+'%'}}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892a4',font:{size:10}}},y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892a4',font:{size:10},callback:v=>v+'%'}}}}});
+}
+
 function switchTab(name){
   const names=['snapshot','people','activity','alerts'];
   document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
@@ -2107,19 +2332,19 @@ function switchTab(name){
   if(name==='activity'){
     renderTable();
     updateCharts();
-    if(COV_DATA.length===0)fetchCoverageSummary();else renderCovTable();
     if(ORD_DATA)renderOrdersSection();
   }
-  if(name==='alerts')buildAlerts();
+  if(name==='alerts'){buildAlerts();if(COV_DATA.length===0)fetchCoverageSummary();else renderCovTable();}
+  UI.tab=name;saveUI();
 }
 function switchActivity(view){
-  ['visits','coverage','orders'].forEach(v=>{
+  ['visits','orders'].forEach(v=>{
     document.getElementById('act-'+v).style.display=v===view?'block':'none';
     document.getElementById('act-btn-'+v).classList.toggle('active',v===view);
   });
   if(view==='visits'){renderTable();updateCharts();}
-  if(view==='coverage')renderCovTable();
   if(view==='orders'&&ORD_DATA)renderOrdersSection();
+  UI.act=view;saveUI();
 }
 </script>
 </body>
